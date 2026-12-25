@@ -50,19 +50,31 @@ std::string stream_restore(bvm_stream_vault_t* sv, const std::string& input, siz
 void test_simd_parity(int& fails) {
   uint32_t state = 0x12345678u;
   auto next = [&]() { state ^= state << 13; state ^= state >> 17; state ^= state << 5; return state; };
-  for (int t = 0; t < 2000; ++t) {
-    const size_t len = (next() % 128u) + 1u;
+  const char pool[] = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ@+-._ \n";
+  for (int t = 0; t < 3000; ++t) {
+    const size_t len = (t % 30 == 0) ? ((next() % 4096u) + 1u) : ((next() % 256u) + 1u);
     std::string s(len, ' ');
     for (size_t i = 0; i < len; ++i) {
-      const char pool[] = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ@+-._ \n";
       s[i] = pool[next() % (sizeof(pool) - 1)];
     }
-    size_t pos = 0;
+    const size_t start = (t % 3 == 0 && len > 1) ? (next() % len) : 0;
+    size_t pos = start;
     while (pos < len) {
       const size_t a = bvm_pii_simd::find_trigger(s.data(), pos, len);
       const size_t b = bvm_pii_simd::find_trigger_scalar(s.data(), pos, len);
       if (a != b) {
         check_sv(false, "simd vs scalar trigger mismatch", fails);
+        return;
+      }
+      if (a >= len) break;
+      pos = a + 1;
+    }
+    pos = start;
+    while (pos < len) {
+      const size_t a = bvm_pii_simd::find_candidate(s.data(), pos, len);
+      const size_t b = bvm_pii_simd::find_candidate_scalar(s.data(), pos, len);
+      if (a != b) {
+        check_sv(false, "simd vs scalar candidate mismatch", fails);
         return;
       }
       if (a >= len) break;
