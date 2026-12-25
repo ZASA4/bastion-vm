@@ -67,10 +67,9 @@ extern "C" {
 
 BVM_API int32_t bvm_rfc6962_leaf_hash(const uint8_t* data, size_t len, uint8_t out[32]) {
   if (out == nullptr || (len > 0 && data == nullptr)) return BVM_ERR_INVALID_ARG;
-  std::vector<uint8_t> buf;
-  buf.reserve(len + 1u);
-  buf.push_back(0x00u);
-  if (len > 0) buf.insert(buf.end(), data, data + len);
+  std::vector<uint8_t> buf(len + 1u);
+  buf[0] = 0x00u;
+  if (len > 0 && data != nullptr) std::memcpy(buf.data() + 1, data, len);
   return bvm_sha256(buf.data(), buf.size(), out);
 }
 
