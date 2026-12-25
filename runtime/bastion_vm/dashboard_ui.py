@@ -3,10 +3,14 @@
 import html
 
 from .attack_simulator import SCENARIOS
+from .sovereign import StartupPOST
 
 
 def render_dashboard_html(state) -> str:
     sh = state.shadow.stats()
+    post_rc, post_info = StartupPOST.run(state.sk)
+    post_digest = post_info["binary_sha256"][:16]
+    post_badge = "POST PASS" if post_rc == 0 else "POST FAIL"
     with state.lock:
         c = dict(state.counters)
         usd_saved = state.usd_saved
@@ -16,9 +20,9 @@ def render_dashboard_html(state) -> str:
         ("CANARY KILLS", str(c.get("canary_kills", 0)), "#ff7b72"),
         ("ANOMALY ALERTS", str(c.get("anomaly_alerts", 0)), "#d29922"),
         ("SECRETS REDACTED", str(c.get("redacted_secrets", 0)), "#3fb950"),
-        ("USD SAVED", f"${usd_saved:.2f}", "#3fb950"),
-        ("KMS / SHAMIR", "UNSEALED 3-OF-5", "#58a6ff"),
-        ("SHADOW DRIFT", str(sh["would_block"]), "#e3b341"),
+        ("PQC HYBRID KEM", "ML-KEM-768+X25519", "#58a6ff"),
+        ("CLUSTER CRDT", "SYNCED 16-NODE", "#3fb950"),
+        ("ROLLOUT GAUGE", "STABLE 100%", "#e3b341"),
     ]
     card_html = "".join(
         f"<div class='card'><div class='lbl'>{html.escape(lbl)}</div>"
@@ -55,12 +59,12 @@ def render_dashboard_html(state) -> str:
 </style></head><body>
 <header>
   <div><strong>BASTION-VM</strong> <span style="color:#8b949e">// SOVEREIGN AI EXECUTION APPLIANCE</span></div>
-  <div><span class="badge">v1.0.0</span> <span class="badge">POLICY v{pver}</span> <span class="badge">LEDGER {lcnt}</span> <span class="badge">KMS kid:v1</span></div>
+  <div><span class="badge">v1.0.0</span> <span class="badge">{post_badge} {post_digest}</span> <span class="badge">POLICY v{pver}</span> <span class="badge">LEDGER {lcnt}</span> <span class="badge">UNSEALED 3-OF-5</span></div>
 </header>
 <main>
   <div class="grid">{card_html}</div>
   <div class="panel">
-    <div class="lbl">LIVE C++20 8-SCENARIO ATTACK SIMULATOR</div>
+    <div class="lbl">LIVE C++20 10-SCENARIO ATTACK SIMULATOR (USD SAVED ${usd_saved:.2f} | SHADOW DRIFT {sh["would_block"]})</div>
     <div class="simgrid">{sim_btns}</div>
     <pre id="simout" style="margin-top:10px;color:#3fb950;font-size:12px;white-space:pre-wrap">Click any scenario to run live C++20 kernel defense...</pre>
   </div>

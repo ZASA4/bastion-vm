@@ -30,11 +30,14 @@ class TestUISimulator(unittest.TestCase):
         self.th.join(timeout=2)
         self.state.close()
 
-    def test_ui_8_scenarios_bundle_and_batch(self):
+    def test_ui_10_scenarios_bundle_and_batch(self):
         st, html = _req(f"{self.base}/ui")
         self.assertEqual(st, 200)
-        self.assertIn("8-SCENARIO ATTACK SIMULATOR", html)
+        self.assertIn("10-SCENARIO ATTACK SIMULATOR", html)
+        self.assertIn("POST PASS", html)
+        self.assertIn("ML-KEM-768+X25519", html)
         self.assertIn("UNSEALED 3-OF-5", html)
+        self.assertEqual(len(SCENARIOS), 10)
 
         for sid, _ in SCENARIOS:
             st, raw = _req(f"{self.base}/v1/simulate", {"scenario": sid})
@@ -43,7 +46,7 @@ class TestUISimulator(unittest.TestCase):
             self.assertEqual(obj["scenario"], sid)
             self.assertIn("CEF:0|", obj["cef_line"])
             self.assertEqual(len(obj["receipt_hex"]), 128)
-            if sid == "quorum_unlock":
+            if sid in ("quorum_unlock", "pqc_hybrid_kem"):
                 self.assertEqual(obj["verdict"], "ALLOW")
             elif sid == "stream_vault":
                 self.assertTrue(obj["blocked"])

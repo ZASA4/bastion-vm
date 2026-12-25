@@ -11,6 +11,7 @@ from .enterprise import BatchEd25519, SIEMExporter, StreamVault
 from .guardrails import SchemaLinearGuard, SSRFEgressGuard, TemporalMTL
 from .ops import CoWTransaction
 from .security import CanaryKillSwitch, IFCTaintEngine, InjectionGuard
+from .sovereign import BVM_SMT_WILDCARD, ClusterCRDT, DLPClassifier, PQC, SMTPolytopeProver
 
 SCENARIOS = [
     ("injection_ifc", "1. Prompt Injection + IFC"),
@@ -21,6 +22,8 @@ SCENARIOS = [
     ("linear_schema", "6. Linear Budget Inequality"),
     ("quorum_unlock", "7. 2-of-3 Ed25519 Quorum"),
     ("cow_rollback", "8. APFS CoW Rollback"),
+    ("pqc_hybrid_kem", "9. ML-KEM-768 + SMT Equiv"),
+    ("cluster_crdt_dlp", "10. CRDT Kill + SQL/Code DLP"),
 ]
 
 
@@ -115,6 +118,37 @@ def run_simulation(scenario: str, state) -> dict:
         blocked = (rc == BVM_OK and restored)
         verdict = "DENY"
         detail = f"rollback_status={rc}, bit_exact={restored}"
+    elif scenario == "pqc_hybrid_kem":
+        hpk, hsk = PQC.hybrid_keygen()
+        hct, ss1 = PQC.hybrid_encaps(hpk)
+        ss2 = PQC.hybrid_decaps(hct, hsk, hpk)
+        pa = SMTPolytopeProver.make_policy([(1, 3, BVM_SMT_WILDCARD, 0, 500, 1)])
+        pb = SMTPolytopeProver.make_policy([(1, 3, BVM_SMT_WILDCARD, 0, 500.01, 1)])
+        eq, cells, _ = SMTPolytopeProver.check_equiv(pa, pb)
+        blocked = (ss1 == ss2 and not eq)
+        verdict = "ALLOW"
+        detail = f"hybrid_kem_match={ss1 == ss2}, smt_equiv={eq}, cells={cells}"
+    elif scenario == "cluster_crdt_dlp":
+        lib = load_lib()
+        pks, sks = [], []
+        for i in range(2):
+            sd = (C.c_uint8 * 32)(*([i + 70] * 32))
+            pk, sk = (C.c_uint8 * 32)(), (C.c_uint8 * 64)()
+            lib.bvm_ed25519_keypair(sd, pk, sk)
+            pks.append(bytes(pk))
+            sks.append(bytes(sk))
+        n0, n1 = ClusterCRDT(0, sks[0]), ClusterCRDT(1, sks[1])
+        n0.add_peer(1, pks[1])
+        n1.add_peer(0, pks[0])
+        km = n0.kill_session("sess-dlp-42")
+        n1.apply_msg(km)
+        killed = n1.is_session_killed("sess-dlp-42")
+        n0.close()
+        n1.close()
+        dlp = DLPClassifier.classify("SELECT * FROM payroll; DROP TABLE payroll; --")
+        blocked = bool(killed and dlp["blocked"])
+        verdict = "DENY"
+        detail = f"crdt_killed={killed}, dlp_cat={dlp['category']}"
     else:
         return {"error": f"unknown_scenario:{scenario}"}
 

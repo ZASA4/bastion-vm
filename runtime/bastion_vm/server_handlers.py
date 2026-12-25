@@ -11,6 +11,7 @@ from .compliance_report import build_compliance_report, render_compliance_html
 from .dashboard_ui import render_dashboard_html
 from .metrics import render_prometheus
 from .server_security import check_bearer_auth, read_json_body, send_json
+from .sovereign import StartupPOST
 
 
 def _send_text(handler, status: int, content_type: str, text: str) -> None:
@@ -43,11 +44,15 @@ def _audit_bundle_json(state, m: int = 1, n: int = 8) -> dict:
 def handle_get(handler, state) -> None:
     path = handler.path.split("?", 1)[0]
     if path == "/health":
+        _, post_info = StartupPOST.run(state.sk)
         send_json(handler, 200, {
             "status": "ok", "version": version(),
             "policy_version": state.bundle.active_version(),
             "ledger_entries": state.ledger.count(), "signer_pk": state.pk.hex(),
             "kms_kid": "v1", "shamir_status": "UNSEALED_3_OF_5",
+            "post_passed": post_info["passed"],
+            "post_binary_sha256": post_info["binary_sha256"],
+            "pqc_kem": "ML-KEM-768+X25519",
         })
         return
     if path == "/metrics":
