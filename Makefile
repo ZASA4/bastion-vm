@@ -37,7 +37,8 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/pii/encrypted_vault.cpp \
   core/firewall/canary_killswitch.cpp \
   core/tx/cow_transaction.cpp \
-  core/tx/subprocess_sandbox.cpp
+  core/tx/subprocess_sandbox.cpp \
+  core/ledger/audit_ledger.cpp
 TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_crypto.cpp \
   core/tests/test_vm.cpp \
@@ -49,7 +50,8 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_quorum.cpp \
   core/tests/test_vault.cpp \
   core/tests/test_canary.cpp \
-  core/tests/test_tx.cpp
+  core/tests/test_tx.cpp \
+  core/tests/test_ledger.cpp
 
 REL_LIB := $(BUILD_DIR)/libbastion_vm.$(LIB_EXT)
 REL_TEST := $(BUILD_DIR)/test_suite
