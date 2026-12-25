@@ -2,7 +2,20 @@
 
 import time
 from .abi import BVM_OK, version
+from .compliance_report import build_compliance_report, render_compliance_html
+from .dashboard_ui import render_dashboard_html
+from .metrics import render_prometheus
 from .server_security import check_bearer_auth, read_json_body, send_json
+
+
+def _send_text(handler, status: int, content_type: str, text: str) -> None:
+    data = text.encode("utf-8")
+    handler.send_response(status)
+    handler.send_header("Content-Type", content_type)
+    handler.send_header("Content-Length", str(len(data)))
+    handler.send_header("X-Content-Type-Options", "nosniff")
+    handler.end_headers()
+    handler.wfile.write(data)
 
 
 def handle_get(handler, state) -> None:
@@ -14,6 +27,19 @@ def handle_get(handler, state) -> None:
             "ledger_entries": state.ledger.count(),
             "signer_pk": state.pk.hex(),
         })
+        return
+    if path == "/metrics":
+        _send_text(handler, 200, "text/plain; version=0.0.4; charset=utf-8", render_prometheus(state))
+        return
+    if path == "/ui":
+        _send_text(handler, 200, "text/html; charset=utf-8", render_dashboard_html(state))
+        return
+    if path == "/v1/compliance/report":
+        report = build_compliance_report(state)
+        if "format=html" in handler.path:
+            _send_text(handler, 200, "text/html; charset=utf-8", render_compliance_html(report))
+        else:
+            send_json(handler, 200, report)
         return
     send_json(handler, 404, {"error": "not_found"})
 
