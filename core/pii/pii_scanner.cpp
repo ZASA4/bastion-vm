@@ -215,26 +215,20 @@ BVM_API int bvm_pii_luhn_valid(const char* digits, size_t len) {
 }
 
 BVM_API int bvm_pii_iban_valid(const char* iban, size_t len) {
-  if (iban == nullptr || len < 15) return 0;
-  std::vector<char> clean;
-  clean.reserve(len);
+  if (iban == nullptr || len < 15 || len > 48) return 0;
+  char clean[48]{};
+  size_t cn = 0;
   for (size_t i = 0; i < len; ++i) {
     if (iban[i] == ' ') continue;
-    if (!is_alnum_c(iban[i])) return 0;
-    clean.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(iban[i]))));
+    if (!is_alnum_c(iban[i]) || cn >= 34) return 0;
+    clean[cn++] = static_cast<char>(std::toupper(static_cast<unsigned char>(iban[i])));
   }
-  if (clean.size() < 15 || clean.size() > 34) return 0;
-  if (!(clean[0] >= 'A' && clean[0] <= 'Z' && clean[1] >= 'A' && clean[1] <= 'Z')) return 0;
-  if (!is_dig(clean[2]) || !is_dig(clean[3])) return 0;
+  if (cn < 15 || !(clean[0] >= 'A' && clean[0] <= 'Z' && clean[1] >= 'A' && clean[1] <= 'Z') ||
+      !is_dig(clean[2]) || !is_dig(clean[3])) return 0;
   int rem = 0;
-  for (size_t k = 0; k < clean.size(); ++k) {
-    const char c = clean[(k + 4) % clean.size()];
-    if (is_dig(c)) {
-      rem = (rem * 10 + (c - '0')) % 97;
-    } else {
-      const int v = 10 + (c - 'A');
-      rem = (rem * 100 + v) % 97;
-    }
+  for (size_t k = 0; k < cn; ++k) {
+    const char c = clean[(k + 4) % cn];
+    rem = is_dig(c) ? ((rem * 10 + (c - '0')) % 97) : ((rem * 100 + (10 + (c - 'A'))) % 97);
   }
   return rem == 1 ? 1 : 0;
 }

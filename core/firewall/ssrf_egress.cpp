@@ -90,20 +90,9 @@ bool parse_numeric_ipv4_any_encoding(const char* host, uint32_t& out_ip) {
     }
   }
   if (i != n || pcount == 0) return false;
-  if (pcount == 1) {
-    out_ip = parts[0];
-    return true;
-  }
-  if (pcount == 2) {
-    if (parts[0] > 255u || parts[1] > 0xffffffu) return false;
-    out_ip = (parts[0] << 24) | parts[1];
-    return true;
-  }
-  if (pcount == 3) {
-    if (parts[0] > 255u || parts[1] > 255u || parts[2] > 0xffffu) return false;
-    out_ip = (parts[0] << 24) | (parts[1] << 16) | parts[2];
-    return true;
-  }
+  if (pcount == 1) { out_ip = parts[0]; return true; }
+  if (pcount == 2) { if (parts[0] > 255u || parts[1] > 0xffffffu) return false; out_ip = (parts[0] << 24) | parts[1]; return true; }
+  if (pcount == 3) { if (parts[0] > 255u || parts[1] > 255u || parts[2] > 0xffffu) return false; out_ip = (parts[0] << 24) | (parts[1] << 16) | parts[2]; return true; }
   if (parts[0] > 255u || parts[1] > 255u || parts[2] > 255u || parts[3] > 255u) return false;
   out_ip = (parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3];
   return true;

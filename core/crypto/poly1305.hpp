@@ -1,0 +1,110 @@
+#ifndef BVM_POLY1305_HPP
+#define BVM_POLY1305_HPP
+
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+
+namespace bvm_poly {
+
+using u128 = unsigned __int128;
+
+inline uint32_t load_le32(const uint8_t* p) {
+  return static_cast<uint32_t>(p[0]) | (static_cast<uint32_t>(p[1]) << 8) |
+         (static_cast<uint32_t>(p[2]) << 16) | (static_cast<uint32_t>(p[3]) << 24);
+}
+
+inline void store_le32(uint8_t* p, uint32_t v) {
+  p[0] = static_cast<uint8_t>(v); p[1] = static_cast<uint8_t>(v >> 8);
+  p[2] = static_cast<uint8_t>(v >> 16); p[3] = static_cast<uint8_t>(v >> 24);
+}
+
+inline void store_le64(uint8_t* p, uint64_t v) {
+  store_le32(p, static_cast<uint32_t>(v));
+  store_le32(p + 4, static_cast<uint32_t>(v >> 32));
+}
+
+struct Poly1305 {
+  uint32_t r[5]{}, h[5]{}, pad[4]{};
+
+  explicit Poly1305(const uint8_t key[32]) {
+    uint32_t t0 = load_le32(key + 0) & 0x0fffffffu;
+    uint32_t t1 = load_le32(key + 4) & 0x0ffffffcu;
+    uint32_t t2 = load_le32(key + 8) & 0x0ffffffcu;
+    uint32_t t3 = load_le32(key + 12) & 0x0ffffffcu;
+    r[0] = t0 & 0x03ffffffu;
+    r[1] = ((t0 >> 26) | (t1 << 6)) & 0x03ffff03u;
+    r[2] = ((t1 >> 20) | (t2 << 12)) & 0x03ffc0ffu;
+    r[3] = ((t2 >> 14) | (t3 << 18)) & 0x03f03fffu;
+    r[4] = (t3 >> 8) & 0x000fffffu;
+    pad[0] = load_le32(key + 16); pad[1] = load_le32(key + 20);
+    pad[2] = load_le32(key + 24); pad[3] = load_le32(key + 28);
+  }
+
+  void block(const uint8_t m[16], uint32_t hibit) {
+    uint32_t s1 = r[1] * 5, s2 = r[2] * 5, s3 = r[3] * 5, s4 = r[4] * 5;
+    uint32_t t0 = load_le32(m + 0), t1 = load_le32(m + 4);
+    uint32_t t2 = load_le32(m + 8), t3 = load_le32(m + 12);
+    h[0] += t0 & 0x03ffffffu;
+    h[1] += ((t0 >> 26) | (t1 << 6)) & 0x03ffffffu;
+    h[2] += ((t1 >> 20) | (t2 << 12)) & 0x03ffffffu;
+    h[3] += ((t2 >> 14) | (t3 << 18)) & 0x03ffffffu;
+    h[4] += (t3 >> 8) | (hibit << 24);
+    uint64_t d0 = (uint64_t)h[0]*r[0] + (uint64_t)h[1]*s4 + (uint64_t)h[2]*s3 + (uint64_t)h[3]*s2 + (uint64_t)h[4]*s1;
+    uint64_t d1 = (uint64_t)h[0]*r[1] + (uint64_t)h[1]*r[0] + (uint64_t)h[2]*s4 + (uint64_t)h[3]*s3 + (uint64_t)h[4]*s2;
+    uint64_t d2 = (uint64_t)h[0]*r[2] + (uint64_t)h[1]*r[1] + (uint64_t)h[2]*r[0] + (uint64_t)h[3]*s4 + (uint64_t)h[4]*s3;
+    uint64_t d3 = (uint64_t)h[0]*r[3] + (uint64_t)h[1]*r[2] + (uint64_t)h[2]*r[1] + (uint64_t)h[3]*r[0] + (uint64_t)h[4]*s4;
+    uint64_t d4 = (uint64_t)h[0]*r[4] + (uint64_t)h[1]*r[3] + (uint64_t)h[2]*r[2] + (uint64_t)h[3]*r[1] + (uint64_t)h[4]*r[0];
+    uint64_t c;
+    c = d0 >> 26; h[0] = (uint32_t)(d0 & 0x3ffffffu); d1 += c;
+    c = d1 >> 26; h[1] = (uint32_t)(d1 & 0x3ffffffu); d2 += c;
+    c = d2 >> 26; h[2] = (uint32_t)(d2 & 0x3ffffffu); d3 += c;
+    c = d3 >> 26; h[3] = (uint32_t)(d3 & 0x3ffffffu); d4 += c;
+    c = d4 >> 26; h[4] = (uint32_t)(d4 & 0x3ffffffu); h[0] += (uint32_t)(c * 5);
+    c = h[0] >> 26; h[0] &= 0x3ffffffu; h[1] += (uint32_t)c;
+  }
+
+  void update_padded(const uint8_t* p, size_t n) {
+    if (n == 0 || p == nullptr) return;
+    size_t off = 0;
+    while (off + 16 <= n) { block(p + off, 1); off += 16; }
+    if (off < n) {
+      uint8_t tail[16]{};
+      std::memcpy(tail, p + off, n - off);
+      block(tail, 1);
+    }
+  }
+
+  void finish(uint8_t tag[16]) {
+    uint32_t c;
+    c = h[1] >> 26; h[1] &= 0x3ffffffu; h[2] += c;
+    c = h[2] >> 26; h[2] &= 0x3ffffffu; h[3] += c;
+    c = h[3] >> 26; h[3] &= 0x3ffffffu; h[4] += c;
+    c = h[4] >> 26; h[4] &= 0x3ffffffu; h[0] += c * 5;
+    c = h[0] >> 26; h[0] &= 0x3ffffffu; h[1] += c;
+    uint32_t g[5]{};
+    g[0] = h[0] + 5; c = g[0] >> 26; g[0] &= 0x3ffffffu;
+    g[1] = h[1] + c; c = g[1] >> 26; g[1] &= 0x3ffffffu;
+    g[2] = h[2] + c; c = g[2] >> 26; g[2] &= 0x3ffffffu;
+    g[3] = h[3] + c; c = g[3] >> 26; g[3] &= 0x3ffffffu;
+    g[4] = h[4] + c - (1u << 26);
+    uint32_t mask = (g[4] >> 31) - 1u;
+    for (int i = 0; i < 5; ++i) h[i] = (h[i] & ~mask) | (g[i] & mask);
+    uint64_t f0 = (uint64_t)h[0] | ((uint64_t)h[1] << 26);
+    uint64_t f1 = ((uint64_t)h[1] >> 6) | ((uint64_t)h[2] << 20);
+    uint64_t f2 = ((uint64_t)h[2] >> 12) | ((uint64_t)h[3] << 14);
+    uint64_t f3 = ((uint64_t)h[3] >> 18) | ((uint64_t)h[4] << 8);
+    u128 acc = ((uint32_t)f0) + (u128)pad[0];
+    store_le32(tag + 0, static_cast<uint32_t>(acc)); acc >>= 32;
+    acc += ((uint32_t)f1) + (u128)pad[1];
+    store_le32(tag + 4, static_cast<uint32_t>(acc)); acc >>= 32;
+    acc += ((uint32_t)f2) + (u128)pad[2];
+    store_le32(tag + 8, static_cast<uint32_t>(acc)); acc >>= 32;
+    acc += ((uint32_t)f3) + (u128)pad[3];
+    store_le32(tag + 12, static_cast<uint32_t>(acc));
+  }
+};
+
+}  // namespace bvm_poly
+
+#endif  // BVM_POLY1305_HPP
