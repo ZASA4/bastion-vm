@@ -32,6 +32,7 @@ int run_bundle_tests();
 int run_prover_tests();
 int run_ifc_tests();
 int run_injection_tests();
+int run_caps_tests();
 
 int main(int argc, char** argv) {
   std::string filter;
@@ -58,6 +59,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "injection") {
     g_failures += run_injection_tests();
+  }
+  if (filter.empty() || filter == "caps") {
+    g_failures += run_caps_tests();
   }
   if (g_failures > 0) {
     std::fprintf(stderr, "test_suite FAILED (%d failures)\n", g_failures);

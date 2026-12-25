@@ -5,6 +5,7 @@
 #include "bvm_prover.h"
 #include "bvm_ifc.h"
 #include "bvm_injection.h"
+#include "bvm_caps.h"
 
 #include <stdio.h>
 #include <string.h>
