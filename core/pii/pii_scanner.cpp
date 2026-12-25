@@ -1,4 +1,5 @@
 #include "bvm_vault.h"
+#include "pii/pii_simd_scan.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -57,6 +58,8 @@ void scan_pem(const char* s, size_t n, std::vector<bvm_pii_span_t>& out) {
 void scan_tokens(const char* s, size_t n, std::vector<bvm_pii_span_t>& out) {
   size_t i = 0;
   while (i < n) {
+    i = bvm_pii_simd::find_trigger(s, i, n);
+    if (i >= n) break;
     // JWT: eyJ... with 2 dots
     if (i + 20 < n && s[i] == 'e' && s[i + 1] == 'y' && s[i + 2] == 'J') {
       size_t j = i;

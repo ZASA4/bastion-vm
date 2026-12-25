@@ -37,6 +37,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/crypto/quorum_multisig.cpp \
   core/pii/pii_scanner.cpp \
   core/pii/encrypted_vault.cpp \
+  core/pii/stream_vault.cpp \
   core/firewall/canary_killswitch.cpp \
   core/tx/cow_transaction.cpp \
   core/tx/subprocess_sandbox.cpp \
@@ -56,6 +57,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_caps.cpp \
   core/tests/test_quorum.cpp \
   core/tests/test_vault.cpp \
+  core/tests/test_stream_vault.cpp \
   core/tests/test_canary.cpp \
   core/tests/test_tx.cpp \
   core/tests/test_ledger.cpp \
@@ -90,7 +92,7 @@ $(CLI_BIN): core/cli/bastion_main.cpp $(REL_LIB) | $(BUILD_DIR)
 $(ZERO_MALLOC_TEST): core/tests/test_zero_malloc.cpp $(REL_LIB) | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS_BASE) -O3 core/tests/test_zero_malloc.cpp -L$(BUILD_DIR) -lbastion_vm -Wl,-rpath,@loader_path -Wl,-rpath,'$$ORIGIN' -o $@
 
-HDRS := $(wildcard core/include/*.h) $(wildcard core/crypto/*.hpp) $(wildcard core/ledger/*.hpp) $(wildcard core/tests/*.hpp) $(wildcard core/bench/*.hpp)
+HDRS := $(wildcard core/include/*.h) $(wildcard core/crypto/*.hpp) $(wildcard core/pii/*.hpp) $(wildcard core/ledger/*.hpp) $(wildcard core/tests/*.hpp) $(wildcard core/bench/*.hpp)
 
 $(REL_LIB): $(LIB_SRCS) $(HDRS) | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS_BASE) -O3 -fPIC $(SHLIB_FLAGS) $(LIB_SRCS) -o $@

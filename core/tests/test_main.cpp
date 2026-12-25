@@ -35,6 +35,7 @@ int run_injection_tests();
 int run_caps_tests();
 int run_quorum_tests();
 int run_vault_tests();
+int run_stream_vault_tests();
 int run_canary_tests();
 int run_tx_tests();
 int run_ledger_tests();
@@ -78,6 +79,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "vault") {
     g_failures += run_vault_tests();
+  }
+  if (filter.empty() || filter == "stream_vault") {
+    g_failures += run_stream_vault_tests();
   }
   if (filter.empty() || filter == "canary") {
     g_failures += run_canary_tests();
