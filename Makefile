@@ -75,6 +75,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_hierarchy.cpp \
   core/tests/test_schema.cpp \
   core/tests/test_ssrf.cpp \
+  core/tests/test_sandbox_kernel.cpp \
   core/tests/test_budget.cpp \
   core/tests/test_anomaly.cpp \
   core/tests/test_shadow.cpp \
