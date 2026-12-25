@@ -84,7 +84,7 @@ $(CLI_BIN): core/cli/bastion_main.cpp $(REL_LIB) | $(BUILD_DIR)
 $(ZERO_MALLOC_TEST): core/tests/test_zero_malloc.cpp $(REL_LIB) | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS_BASE) -O3 core/tests/test_zero_malloc.cpp -L$(BUILD_DIR) -lbastion_vm -Wl,-rpath,@loader_path -Wl,-rpath,'$$ORIGIN' -o $@
 
-HDRS := $(wildcard core/include/*.h) $(wildcard core/crypto/*.hpp)
+HDRS := $(wildcard core/include/*.h) $(wildcard core/crypto/*.hpp) $(wildcard core/ledger/*.hpp) $(wildcard core/tests/*.hpp)
 
 $(REL_LIB): $(LIB_SRCS) $(HDRS) | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS_BASE) -O3 -fPIC $(SHLIB_FLAGS) $(LIB_SRCS) -o $@
