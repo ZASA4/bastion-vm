@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bastion-proxy
+  labels:
+    app.kubernetes.io/name: bastion-proxy
+    app.kubernetes.io/version: "1.0.0"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: bastion-proxy
+  template:
+    metadata:
+      labels:
+        app: bastion-proxy
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: bastion-proxy
+          image: ghcr.io/zasa4/bastion-vm:1.0.0
+          command: ["/usr/local/bin/bastion-proxy", "--bind", "0.0.0.0", "--port", "8787", "--workers", "4"]
+          ports:
+            - name: proxy
+              containerPort: 8787
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "128Mi"
+            limits:
+              cpu: "2"
+              memory: "512Mi"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8787
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8787
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: "64Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bastion-proxy
+spec:
+  selector:
+    app: bastion-proxy
+  ports:
+    - name: http
+      port: 8787
+      targetPort: 8787

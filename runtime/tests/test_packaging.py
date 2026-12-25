@@ -1,4 +1,4 @@
-"""Packaging consistency checks for CMakeLists.txt, pyproject.toml, Dockerfile & SECURITY.md."""
+"""Packaging consistency checks for CMakeLists.txt, Dockerfile, systemd, k8s & pyproject.toml."""
 
 import tomllib
 import unittest
@@ -19,9 +19,18 @@ class TestPackaging(unittest.TestCase):
         cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
         for flag in ("-Wall", "-Wextra", "-Werror", "-Wshadow", "-Wformat=2", "-Wnull-dereference"):
             self.assertIn(flag, cmake)
+        for tgt in ("bastion-proxy", "core/crypto/ed25519_batch.cpp", "core/net/event_loop.cpp", "core/ledger/siem_exporter.cpp"):
+            self.assertIn(tgt, cmake)
         docker = (ROOT / "Dockerfile").read_text(encoding="utf-8")
         self.assertIn("USER bastion", docker)
+        self.assertIn("bastion-proxy", docker)
         self.assertIn("FROM debian:bookworm-slim AS builder", docker)
+        svc = (ROOT / "deploy" / "bastion-proxy.service").read_text(encoding="utf-8")
+        for opt in ("NoNewPrivileges=yes", "ProtectSystem=strict", "PrivateTmp=yes", "MemoryMax=512M"):
+            self.assertIn(opt, svc)
+        k8s = (ROOT / "deploy" / "k8s-deployment.yaml").read_text(encoding="utf-8")
+        for opt in ("readOnlyRootFilesystem: true", "runAsNonRoot: true", 'drop: ["ALL"]', "/health"):
+            self.assertIn(opt, k8s)
         sec = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.0", sec)
         self.assertIn("Ed25519", sec)

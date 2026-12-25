@@ -1,0 +1,28 @@
+[Unit]
+Description=Bastion-VM Native C++20 AI Security Reverse Proxy (v1.0.0)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=bastion
+Group=bastion
+ExecStart=/usr/local/bin/bastion-proxy --bind 127.0.0.1 --port 8787 --workers 4
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+MemoryMax=512M
+LimitNOFILE=65536
+Environment=LD_LIBRARY_PATH=/app/build
+
+[Install]
+WantedBy=multi-user.target

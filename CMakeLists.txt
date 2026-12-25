@@ -15,23 +15,40 @@ set(BVM_LIB_SRCS
   core/crypto/sha_hash.cpp
   core/crypto/chacha20_poly1305.cpp
   core/crypto/ed25519.cpp
+  core/crypto/ed25519_batch.cpp
+  core/crypto/x25519.cpp
+  core/crypto/shamir_gf256.cpp
+  core/crypto/kms_keyring.cpp
   core/crypto/capability_tokens.cpp
   core/crypto/quorum_multisig.cpp
   core/vm/policy_compiler.cpp
   core/vm/register_vm.cpp
   core/vm/policy_bundle.cpp
   core/vm/policy_prover.cpp
+  core/vm/temporal_ltl.cpp
+  core/vm/policy_hierarchy.cpp
   core/vm/shadow_replay.cpp
   core/ifc/taint_engine.cpp
   core/firewall/injection_guard.cpp
+  core/firewall/schema_linear_guard.cpp
+  core/firewall/ssrf_egress.cpp
   core/firewall/canary_killswitch.cpp
   core/firewall/anomaly_guard.cpp
+  core/wire/provider_parser.cpp
   core/pii/pii_scanner.cpp
   core/pii/encrypted_vault.cpp
+  core/pii/stream_vault.cpp
   core/tx/cow_transaction.cpp
   core/tx/subprocess_sandbox.cpp
   core/ledger/audit_ledger.cpp
+  core/ledger/merkle_consistency.cpp
+  core/ledger/encrypted_wal.cpp
+  core/ledger/siem_exporter.cpp
   core/budget/circuit_breaker.cpp
+  core/budget/idempotency_cache.cpp
+  core/net/event_loop.cpp
+  core/net/http_proxy.cpp
+  core/net/reactor_pool.cpp
 )
 
 add_library(bastion_vm SHARED ${BVM_LIB_SRCS})
@@ -45,6 +62,11 @@ target_include_directories(bastion-vm-cli PRIVATE core/include core)
 target_compile_options(bastion-vm-cli PRIVATE ${BVM_WARN_FLAGS} -O3 -pthread)
 target_link_libraries(bastion-vm-cli PRIVATE bastion_vm)
 
+add_executable(bastion-proxy core/cli/proxy_main.cpp)
+target_include_directories(bastion-proxy PRIVATE core/include core)
+target_compile_options(bastion-proxy PRIVATE ${BVM_WARN_FLAGS} -O3 -pthread)
+target_link_libraries(bastion-proxy PRIVATE bastion_vm)
+
 add_executable(test_c11_abi core/tests/test_c11_abi.c)
 target_include_directories(test_c11_abi PRIVATE core/include)
 target_compile_options(test_c11_abi PRIVATE -Wall -Wextra -Werror)
@@ -55,7 +77,13 @@ target_include_directories(test_zero_malloc PRIVATE core/include core)
 target_compile_options(test_zero_malloc PRIVATE ${BVM_WARN_FLAGS} -O3 -pthread)
 target_link_libraries(test_zero_malloc PRIVATE bastion_vm)
 
+add_executable(bench_runner core/bench/bench_runner.cpp)
+target_include_directories(bench_runner PRIVATE core/include core)
+target_compile_options(bench_runner PRIVATE ${BVM_WARN_FLAGS} -O3 -pthread)
+target_link_libraries(bench_runner PRIVATE bastion_vm)
+
 enable_testing()
 add_test(NAME c11_abi COMMAND test_c11_abi)
 add_test(NAME cli_self_test COMMAND bastion-vm-cli --self-test)
+add_test(NAME proxy_version COMMAND bastion-proxy --version)
 add_test(NAME zero_malloc COMMAND test_zero_malloc)
