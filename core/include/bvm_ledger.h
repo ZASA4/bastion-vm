@@ -55,8 +55,8 @@ BVM_API int32_t bvm_ledger_get_entry(const bvm_ledger_t* ledger,
                                      uint64_t idx,
                                      bvm_ledger_entry_info_t* out_info);
 
-BVM_API int32_t bvm_ledger_receipt(const bvm_ledger_t* ledger,
-                                   bvm_ledger_receipt_t* out_receipt);
+BVM_API int32_t bvm_ledger_get_receipt(const bvm_ledger_t* ledger,
+                                       bvm_ledger_receipt_t* out_receipt);
 
 BVM_API int32_t bvm_ledger_prove_verdict(const bvm_ledger_t* ledger,
                                          uint64_t entry_idx,

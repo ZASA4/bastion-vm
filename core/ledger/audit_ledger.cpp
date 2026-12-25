@@ -189,8 +189,8 @@ BVM_API int32_t bvm_ledger_get_entry(const bvm_ledger_t* ledger,
   return BVM_OK;
 }
 
-BVM_API int32_t bvm_ledger_receipt(const bvm_ledger_t* ledger,
-                                   bvm_ledger_receipt_t* out_receipt) {
+BVM_API int32_t bvm_ledger_get_receipt(const bvm_ledger_t* ledger,
+                                       bvm_ledger_receipt_t* out_receipt) {
   if (ledger == nullptr || out_receipt == nullptr) return BVM_ERR_INVALID_ARG;
   std::lock_guard<std::mutex> lk(ledger->mu);
   fill_receipt_locked(ledger, out_receipt);

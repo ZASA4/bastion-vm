@@ -107,10 +107,11 @@ bool is_small_order(const bvm_ed::Point& p) {
 
 void hash_k(uint8_t k[32], const uint8_t r[32], const uint8_t pk[32],
             const uint8_t* msg, size_t msg_len) {
-  std::vector<uint8_t> buf(64 + msg_len);
-  std::memcpy(buf.data(), r, 32);
-  std::memcpy(buf.data() + 32, pk, 32);
-  if (msg_len > 0 && msg != nullptr) std::memcpy(buf.data() + 64, msg, msg_len);
+  std::vector<uint8_t> buf;
+  buf.reserve(64 + msg_len);
+  buf.insert(buf.end(), r, r + 32);
+  buf.insert(buf.end(), pk, pk + 32);
+  if (msg_len > 0 && msg != nullptr) buf.insert(buf.end(), msg, msg + msg_len);
   uint8_t h[64]{};
   bvm_sha512(buf.data(), buf.size(), h);
   sc_reduce(k, h);
@@ -148,9 +149,10 @@ BVM_API int32_t bvm_ed25519_sign(const uint8_t* msg, size_t msg_len,
   az[31] &= 127u;
   az[31] |= 64u;
 
-  std::vector<uint8_t> rbuf(32 + msg_len);
-  std::memcpy(rbuf.data(), az + 32, 32);
-  if (msg_len > 0) std::memcpy(rbuf.data() + 32, msg, msg_len);
+  std::vector<uint8_t> rbuf;
+  rbuf.reserve(32 + msg_len);
+  rbuf.insert(rbuf.end(), az + 32, az + 64);
+  if (msg_len > 0 && msg != nullptr) rbuf.insert(rbuf.end(), msg, msg + msg_len);
   uint8_t rh[64]{}, r[32]{};
   bvm_sha512(rbuf.data(), rbuf.size(), rh);
   sc_reduce(r, rh);
