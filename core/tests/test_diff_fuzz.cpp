@@ -1,6 +1,7 @@
 #include "tests/test_fuzz_helpers.hpp"
 #include "tests/test_fuzz_part2.hpp"
 #include "tests/test_fuzz_part3.hpp"
+#include "tests/test_fuzz_part4.hpp"
 
 #include <cstdio>
 
@@ -23,8 +24,14 @@ int run_diff_fuzz_tests() {
   fails += bvm_fuzz::fuzz_simd_stream_12000(rng, passed);
   fails += bvm_fuzz::fuzz_cache_idemp_13000(rng, passed);
   fails += bvm_fuzz::fuzz_wire_siem_wal_9000(rng, passed);
-  if (passed != 150000 || fails != 0) {
-    std::fprintf(stderr, "FAIL[diff_fuzz]: passed=%d/150000 fails=%d\n", passed, fails);
+  // Phase 3 expansion (+100,000 cases -> 250,000 total)
+  fails += bvm_fuzz::fuzz_pqc_tunnel_post_20000(rng, passed);
+  fails += bvm_fuzz::fuzz_smt_rollout_20000(rng, passed);
+  fails += bvm_fuzz::fuzz_dlp_entropy_20000(rng, passed);
+  fails += bvm_fuzz::fuzz_cluster_crdt_20000(rng, passed);
+  fails += bvm_fuzz::fuzz_simd_aead_parity_20000(rng, passed);
+  if (passed != 250000 || fails != 0) {
+    std::fprintf(stderr, "FAIL[diff_fuzz]: passed=%d/250000 fails=%d\n", passed, fails);
     return fails > 0 ? fails : 1;
   }
   return 0;
