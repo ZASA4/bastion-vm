@@ -1,4 +1,5 @@
 #include "bvm_abi.h"
+#include "bvm_crypto.h"
 
 #include <stdio.h>
 #include <string.h>

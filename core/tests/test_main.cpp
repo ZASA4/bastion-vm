@@ -26,6 +26,8 @@ static void test_core_abi() {
   check(std::strcmp(bvm_status_str(999), "UNKNOWN") == 0, "status UNKNOWN");
 }
 
+int run_crypto_tests();
+
 int main(int argc, char** argv) {
   std::string filter;
   if (argc > 1 && argv[1] != nullptr) {
@@ -33,6 +35,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "core") {
     test_core_abi();
+  }
+  if (filter.empty() || filter == "crypto") {
+    g_failures += run_crypto_tests();
   }
   if (g_failures > 0) {
     std::fprintf(stderr, "test_suite FAILED (%d failures)\n", g_failures);

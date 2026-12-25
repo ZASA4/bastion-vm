@@ -20,7 +20,7 @@ while IFS= read -r -d '' f; do
     echo "G1 FAIL: $f has $lines lines (> 300)"
     exit 1
   fi
-done < <(find core runtime \( -name '*.h' -o -name '*.hpp' -o -name '*.cpp' -o -name '*.c' -o -name '*.py' \) -print0)
+done < <(find core runtime \( -name '*.h' -o -name '*.hpp' -o -name '*.cpp' -o -name '*.c' -o -name '*.py' \) -print0 2>/dev/null)
 echo "G1 PASS (max=${MAX_LINES} lines in ${MAX_FILE})"
 
 echo "=== G2: Zero Forbidden Markers ==="

@@ -21,8 +21,12 @@ else
 endif
 
 BUILD_DIR := build
-LIB_SRCS := core/src/bvm_core.cpp
-TEST_SRCS := core/tests/test_main.cpp
+LIB_SRCS := core/src/bvm_core.cpp \
+  core/crypto/sha_hash.cpp \
+  core/crypto/chacha20_poly1305.cpp \
+  core/crypto/ed25519.cpp
+TEST_SRCS := core/tests/test_main.cpp \
+  core/tests/test_crypto.cpp
 
 REL_LIB := $(BUILD_DIR)/libbastion_vm.$(LIB_EXT)
 REL_TEST := $(BUILD_DIR)/test_suite
@@ -37,7 +41,9 @@ $(BUILD_DIR):
 
 release: $(REL_LIB) $(REL_TEST) $(C11_TEST)
 
-$(REL_LIB): $(LIB_SRCS) | $(BUILD_DIR)
+HDRS := $(wildcard core/include/*.h) $(wildcard core/crypto/*.hpp)
+
+$(REL_LIB): $(LIB_SRCS) $(HDRS) | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS_BASE) -O3 -fPIC $(SHLIB_FLAGS) $(LIB_SRCS) -o $@
 
 $(REL_TEST): $(TEST_SRCS) $(REL_LIB) | $(BUILD_DIR)
