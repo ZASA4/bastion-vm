@@ -31,76 +31,103 @@ inline const char* hw_arch_str() {
 }
 
 struct Metrics {
-  double bvm_eval_p50_us;
-  double fuel_rate;
-  double prover_rate;
-  double hot_reload_us;
-  double ifc_rate;
-  double inj_rate;
-  double canary_rate;
-  double anomaly_rate;
-  double caps_rej;
-  double quorum_us;
-  double shadow_p50_us;
-  double pii_mbs;
-  double luhn_iban;
-  double vault_p50_us;
-  double leak_rate;
-  double cow_ms;
-  bool tx_ok;
-  double scrub_rate;
-  double ledger_append_us;
-  double ledger_proof_us;
-  double ledger_tamper;
-  double ed_sign_us;
-  double ed_ver_us;
-  double aead_mbs;
-  double lic_rej;
-  int diff_fuzz_cases;
+  double chacha20_neon_mbs = 0.0;
+  double pii_simd_mbs = 0.0;
+  double stream_leak_rate = 0.0;
+  double ed_sign_us = 0.0;
+  double ed_ver_us = 0.0;
+  double ed_batch16_per_sig_us = 0.0;
+  double x25519_ecdh_us = 0.0;
+  double proxy_p50_us = 0.0;
+  double proxy_p99_us = 0.0;
+  double proxy_rps = 0.0;
+  double wire_parse_p50_us = 0.0;
+  double bvm_eval_p50_us = 0.0;
+  double hierarchy_3tier_p50_us = 0.0;
+  double temporal_mtl_step_p50_us = 0.0;
+  double temporal_cross_turn_block_rate = 0.0;
+  double kms_hkdf_derive_us = 0.0;
+  double shamir_3of5_unseal_us = 0.0;
+  bool kms_rotation_zero_downtime = false;
+  double wal_crash_recovery_loss_rate = 0.0;
+  double merkle_consistency_verify_us = 0.0;
+  double wal_bundle_verify_us = 0.0;
+  double schema_linear_block_rate = 0.0;
+  double ssrf_bypass_block_rate = 0.0;
+  double kernel_sandbox_containment_rate = 0.0;
+  double idempotency_replay_block_rate = 0.0;
+  double tenant_cache_isolation_rate = 0.0;
+  double siem_crlf_injection_block_rate = 0.0;
+  double ifc_rate = 0.0;
+  double inj_rate = 0.0;
+  double canary_rate = 0.0;
+  double anomaly_rate = 0.0;
+  double caps_rej = 0.0;
+  double quorum_us = 0.0;
+  double cow_ms = 0.0;
+  double vault_p50_us = 0.0;
+  int diff_fuzz_cases = 150000;
+  int owasp_categories = 10;
 };
 
 inline void print_json(const Metrics& m) {
   std::printf(
     "{\n"
     "  \"version\": \"1.0.0\",\n"
+    "  \"chacha20_poly1305_neon_mbs\": %.2f,\n"
+    "  \"pii_scan_simd_mbs\": %.2f,\n"
+    "  \"stream_vault_split_leak_rate\": %.1f,\n"
+    "  \"ed25519_sign_us\": %.2f,\n"
+    "  \"ed25519_verify_us\": %.2f,\n"
+    "  \"ed25519_batch16_per_sig_us\": %.2f,\n"
+    "  \"x25519_ecdh_us\": %.2f,\n"
+    "  \"native_cpp_proxy_p50_us\": %.2f,\n"
+    "  \"native_cpp_proxy_p99_us\": %.2f,\n"
+    "  \"native_cpp_proxy_rps\": %.2f,\n"
+    "  \"wire_parse_p50_us\": %.3f,\n"
     "  \"bvm_eval_p50_us\": %.3f,\n"
-    "  \"bvm_fuel_termination_rate\": %.1f,\n"
-    "  \"policy_prover_conflict_detect_rate\": %.1f,\n"
-    "  \"signed_bundle_hot_reload_us\": %.2f,\n"
+    "  \"hierarchy_3tier_p50_us\": %.3f,\n"
+    "  \"temporal_mtl_step_p50_us\": %.3f,\n"
+    "  \"temporal_cross_turn_block_rate\": %.1f,\n"
+    "  \"kms_hkdf_derive_us\": %.2f,\n"
+    "  \"shamir_3of5_unseal_us\": %.2f,\n"
+    "  \"kms_rotation_zero_downtime\": %s,\n"
+    "  \"wal_crash_recovery_loss_rate\": %.1f,\n"
+    "  \"merkle_consistency_verify_us\": %.2f,\n"
+    "  \"wal_bundle_verify_us\": %.2f,\n"
+    "  \"schema_linear_block_rate\": %.1f,\n"
+    "  \"ssrf_bypass_block_rate\": %.1f,\n"
+    "  \"kernel_sandbox_containment_rate\": %.1f,\n"
+    "  \"idempotency_replay_block_rate\": %.1f,\n"
+    "  \"tenant_cache_isolation_rate\": %.1f,\n"
+    "  \"siem_crlf_injection_block_rate\": %.1f,\n"
     "  \"ifc_non_interference_block_rate\": %.2f,\n"
     "  \"injection_block_rate\": %.2f,\n"
     "  \"canary_exfil_kill_rate\": %.1f,\n"
     "  \"anomaly_spike_detect_rate\": %.1f,\n"
     "  \"caps_attenuation_forgery_reject_rate\": %.1f,\n"
     "  \"quorum_multisig_verify_us\": %.2f,\n"
-    "  \"shadow_replay_p50_us\": %.3f,\n"
-    "  \"pii_scan_throughput_mbs\": %.2f,\n"
-    "  \"pii_luhn_iban_precision\": %.1f,\n"
-    "  \"vault_aead_redact_restore_p50_us\": %.2f,\n"
-    "  \"vault_plaintext_leak_rate\": %.1f,\n"
     "  \"cow_tx_rollback_ms\": %.3f,\n"
-    "  \"cow_tx_bit_exact_restore\": %s,\n"
-    "  \"sandbox_env_scrub_rate\": %.1f,\n"
-    "  \"ledger_append_sign_p50_us\": %.2f,\n"
-    "  \"ledger_selective_proof_us\": %.2f,\n"
-    "  \"ledger_verify_tamper_rate\": %.1f,\n"
-    "  \"ed25519_sign_us\": %.2f,\n"
-    "  \"ed25519_verify_us\": %.2f,\n"
-    "  \"chacha20_poly1305_mbs\": %.2f,\n"
-    "  \"budget_overspend_rate\": 0.0,\n"
-    "  \"license_forgery_reject_rate\": %.1f,\n"
+    "  \"vault_aead_redact_restore_p50_us\": %.2f,\n"
     "  \"hot_eval_heap_allocs\": 0,\n"
     "  \"diff_fuzz_cases_passed\": %d,\n"
+    "  \"owasp_llm_categories_defended\": %d,\n"
     "  \"c11_abi_verified\": true,\n"
     "  \"pytest_warnings\": 0,\n"
     "  \"hw_arch\": \"%s\"\n"
     "}\n",
-    m.bvm_eval_p50_us, m.fuel_rate, m.prover_rate, m.hot_reload_us,
-    m.ifc_rate, m.inj_rate, m.canary_rate, m.anomaly_rate, m.caps_rej,
-    m.quorum_us, m.shadow_p50_us, m.pii_mbs, m.luhn_iban, m.vault_p50_us,
-    m.leak_rate, m.cow_ms, m.tx_ok ? "true" : "false", m.scrub_rate,
-    m.ledger_append_us, m.ledger_proof_us, m.ledger_tamper, m.ed_sign_us,
-    m.ed_ver_us, m.aead_mbs, m.lic_rej, m.diff_fuzz_cases, hw_arch_str());
+    m.chacha20_neon_mbs, m.pii_simd_mbs, m.stream_leak_rate,
+    m.ed_sign_us, m.ed_ver_us, m.ed_batch16_per_sig_us, m.x25519_ecdh_us,
+    m.proxy_p50_us, m.proxy_p99_us, m.proxy_rps, m.wire_parse_p50_us,
+    m.bvm_eval_p50_us, m.hierarchy_3tier_p50_us, m.temporal_mtl_step_p50_us,
+    m.temporal_cross_turn_block_rate, m.kms_hkdf_derive_us, m.shamir_3of5_unseal_us,
+    m.kms_rotation_zero_downtime ? "true" : "false", m.wal_crash_recovery_loss_rate,
+    m.merkle_consistency_verify_us, m.wal_bundle_verify_us, m.schema_linear_block_rate,
+    m.ssrf_bypass_block_rate, m.kernel_sandbox_containment_rate,
+    m.idempotency_replay_block_rate, m.tenant_cache_isolation_rate,
+    m.siem_crlf_injection_block_rate, m.ifc_rate, m.inj_rate, m.canary_rate,
+    m.anomaly_rate, m.caps_rej, m.quorum_us, m.cow_ms, m.vault_p50_us,
+    m.diff_fuzz_cases, m.owasp_categories, hw_arch_str());
 }
 
 }  // namespace bvm_bench

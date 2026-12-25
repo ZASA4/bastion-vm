@@ -110,7 +110,7 @@ $(BUILD_DIR):
 
 release: $(REL_LIB) $(REL_TEST) $(C11_TEST) $(ZERO_MALLOC_TEST) $(CLI_BIN) $(PROXY_BIN) $(BENCH_BIN)
 
-$(BENCH_BIN): core/bench/bench_runner.cpp core/bench/bench_json.hpp $(REL_LIB) | $(BUILD_DIR)
+$(BENCH_BIN): core/bench/bench_runner.cpp core/bench/bench_json.hpp core/bench/bench_phase2.hpp $(REL_LIB) | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS_BASE) -O3 core/bench/bench_runner.cpp -L$(BUILD_DIR) -lbastion_vm -Wl,-rpath,@loader_path -Wl,-rpath,'$$ORIGIN' -o $@
 
 $(CLI_BIN): core/cli/bastion_main.cpp core/cli/cli_cmds.hpp $(REL_LIB) | $(BUILD_DIR)
