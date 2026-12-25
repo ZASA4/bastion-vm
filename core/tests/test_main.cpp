@@ -31,6 +31,7 @@ int run_pqc_tests();
 int run_tunnel_tests();
 int run_post_tests();
 int run_cluster_tests();
+int run_rollout_tests();
 int run_vm_tests();
 int run_bundle_tests();
 int run_prover_tests();
@@ -83,6 +84,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "cluster") {
     g_failures += run_cluster_tests();
+  }
+  if (filter.empty() || filter == "rollout") {
+    g_failures += run_rollout_tests();
   }
   if (filter.empty() || filter == "vm") {
     g_failures += run_vm_tests();
