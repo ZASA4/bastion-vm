@@ -60,6 +60,7 @@ struct bvm_net_proxy {
   std::atomic<uint64_t> failovers_total{0};
   std::atomic<uint64_t> cache_hits{0};
   std::atomic<uint64_t> overloaded_503{0};
+  std::atomic<int> post_ok{-1};
   std::chrono::steady_clock::time_point start_tp{};
   static constexpr size_t kLatRing = 1024;
   std::atomic<uint64_t> lat_idx{0};
@@ -68,6 +69,9 @@ struct bvm_net_proxy {
 
 namespace bvm_proxy_int {
 void handle_client_fd(bvm_net_proxy_t* p, int fd);
+void handle_sse_stream(bvm_net_proxy_t* p, int fd, const std::string& path,
+                       const std::string& body, const std::string& tenant);
+void handle_verify_batch(bvm_net_proxy_t* p, int fd, const std::string& body, bool keep_alive);
 void send_simple_http(int fd, int code, const char* reason, const char* body, const char* ctype);
 void record_latency_ns(bvm_net_proxy_t* p, uint64_t ns);
 void run_accept_loop(bvm_net_proxy_t* p);

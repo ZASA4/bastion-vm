@@ -61,6 +61,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/budget/idempotency_cache.cpp \
   core/net/event_loop.cpp \
   core/net/http_proxy.cpp \
+  core/net/sse_stream_proxy.cpp \
   core/net/reactor_pool.cpp \
   core/net/pq_noise_tunnel.cpp \
   core/net/cluster_gossip.cpp \
@@ -99,6 +100,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_cache.cpp \
   core/tests/test_net_proxy.cpp \
   core/tests/test_proxy_load.cpp \
+  core/tests/test_sse_keepalive.cpp \
   core/tests/test_siem.cpp \
   core/tests/test_budget.cpp \
   core/tests/test_anomaly.cpp \

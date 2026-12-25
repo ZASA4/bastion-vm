@@ -3,9 +3,10 @@
 
 #include <arpa/inet.h>
 #include <cctype>
+#include <cstdio>
 #include <cstdlib>
 #include <netinet/in.h>
-#include <sstream>
+#include <netinet/tcp.h>
 #include <string>
 #include <sys/socket.h>
 #include <sys/time.h>
@@ -35,6 +36,11 @@ inline void set_sock_timeout(int fd, uint32_t ms) {
 #endif
 }
 
+inline void set_tcp_nodelay(int fd) {
+  int one = 1;
+  ::setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+}
+
 inline bool send_all(int fd, const char* data, size_t len) {
   size_t off = 0;
   while (off < len) {
@@ -45,36 +51,58 @@ inline bool send_all(int fd, const char* data, size_t len) {
   return true;
 }
 
-inline bool read_http_msg(int fd, std::string& head, std::string& body, uint32_t timeout_ms) {
+inline std::string to_lower(const std::string& s) {
+  std::string out = s;
+  for (char& c : out) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  return out;
+}
+
+inline size_t parse_content_length(const std::string& head_lower) {
+  const size_t cp = head_lower.find("content-length:");
+  if (cp == std::string::npos) return 0;
+  size_t v = cp + 15u;
+  while (v < head_lower.size() && head_lower[v] == ' ') ++v;
+  return static_cast<size_t>(std::strtoul(head_lower.c_str() + v, nullptr, 10));
+}
+
+inline bool want_keep_alive(const std::string& head) {
+  const std::string lower = to_lower(head);
+  if (lower.find("connection: close") != std::string::npos) return false;
+  if (lower.find("connection: keep-alive") != std::string::npos) return true;
+  const size_t eol = head.find("\r\n");
+  const std::string first = eol == std::string::npos ? head : head.substr(0, eol);
+  return first.find("HTTP/1.1") != std::string::npos;
+}
+
+inline bool read_http_msg_buf(int fd, std::string& rx_buf,
+                              std::string& head, std::string& body, uint32_t timeout_ms) {
   set_sock_timeout(fd, timeout_ms);
-  std::string raw;
-  char tmp[2048];
-  size_t hdr_end = std::string::npos;
-  size_t clen = 0;
-  while (raw.size() < 262144u) {
+  char tmp[4096];
+  size_t hdr_end = rx_buf.find("\r\n\r\n");
+  while (hdr_end == std::string::npos && rx_buf.size() < 262144u) {
     const ssize_t r = ::recv(fd, tmp, sizeof(tmp), 0);
-    if (r <= 0) break;
-    raw.append(tmp, static_cast<size_t>(r));
-    if (hdr_end == std::string::npos) {
-      hdr_end = raw.find("\r\n\r\n");
-      if (hdr_end != std::string::npos) {
-        head = raw.substr(0, hdr_end);
-        std::string lower = head;
-        for (char& c : lower) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        const size_t cp = lower.find("content-length:");
-        if (cp != std::string::npos) {
-          size_t v = cp + 15u;
-          while (v < lower.size() && lower[v] == ' ') ++v;
-          clen = static_cast<size_t>(std::strtoul(lower.c_str() + v, nullptr, 10));
-        }
-      }
-    }
-    if (hdr_end != std::string::npos && raw.size() >= hdr_end + 4u + clen) {
-      body = raw.substr(hdr_end + 4u, clen);
-      return true;
-    }
+    if (r <= 0) return false;
+    rx_buf.append(tmp, static_cast<size_t>(r));
+    hdr_end = rx_buf.find("\r\n\r\n");
   }
-  return hdr_end != std::string::npos;
+  if (hdr_end == std::string::npos) return false;
+  head = rx_buf.substr(0, hdr_end);
+  const size_t clen = parse_content_length(to_lower(head));
+  const size_t need = hdr_end + 4u + clen;
+  if (need > 1048576u) return false;
+  while (rx_buf.size() < need) {
+    const ssize_t r = ::recv(fd, tmp, sizeof(tmp), 0);
+    if (r <= 0) return false;
+    rx_buf.append(tmp, static_cast<size_t>(r));
+  }
+  body = rx_buf.substr(hdr_end + 4u, clen);
+  rx_buf.erase(0, need);
+  return true;
+}
+
+inline bool read_http_msg(int fd, std::string& head, std::string& body, uint32_t timeout_ms) {
+  std::string rx_buf;
+  return read_http_msg_buf(fd, rx_buf, head, body, timeout_ms);
 }
 
 inline int parse_status(const std::string& head) {
@@ -89,15 +117,19 @@ inline bool forward_upstream(const std::string& host, uint16_t port, const std::
   const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
   if (fd < 0) return false;
   set_sock_timeout(fd, timeout_ms);
+  set_tcp_nodelay(fd);
   struct sockaddr_in addr{};
   addr.sin_family = AF_INET;
   addr.sin_port = htons(port);
   if (::inet_pton(AF_INET, host.c_str(), &addr.sin_addr) != 1) { ::close(fd); return false; }
   if (::connect(fd, reinterpret_cast<struct sockaddr*>(&addr), sizeof(addr)) != 0) { ::close(fd); return false; }
-  std::ostringstream oss;
-  oss << "POST " << path << " HTTP/1.1\r\nHost: " << host << "\r\nContent-Type: application/json\r\n"
-      << "Content-Length: " << req_body.size() << "\r\nConnection: close\r\n\r\n" << req_body;
-  const std::string req = oss.str();
+  std::string req;
+  req.reserve(req_body.size() + 160u);
+  req += "POST "; req += path; req += " HTTP/1.1\r\nHost: "; req += host;
+  req += "\r\nContent-Type: application/json\r\nContent-Length: ";
+  req += std::to_string(req_body.size());
+  req += "\r\nConnection: close\r\n\r\n";
+  req += req_body;
   std::string head;
   const bool ok = send_all(fd, req.data(), req.size()) && read_http_msg(fd, head, out_body, timeout_ms);
   ::close(fd);
@@ -106,16 +138,31 @@ inline bool forward_upstream(const std::string& host, uint16_t port, const std::
   return out_status > 0;
 }
 
+inline bool send_chunk(int fd, const char* data, size_t len) {
+  if (len == 0) return true;
+  char hdr[32]{};
+  const int hn = std::snprintf(hdr, sizeof(hdr), "%zx\r\n", len);
+  return hn > 0 && send_all(fd, hdr, static_cast<size_t>(hn)) &&
+         send_all(fd, data, len) && send_all(fd, "\r\n", 2);
+}
+
 inline void send_resp(int fd, int code, const char* reason, const std::string& body,
                       const std::string& verdict, const std::string& receipt,
-                      const char* ctype = "application/json") {
-  std::ostringstream oss;
-  oss << "HTTP/1.1 " << code << " " << reason << "\r\nContent-Type: " << ctype
-      << "\r\nContent-Length: " << body.size() << "\r\nConnection: close\r\n";
-  if (!verdict.empty()) oss << "X-Bastion-Verdict: " << verdict << "\r\n";
-  if (!receipt.empty()) oss << "X-Bastion-Receipt: " << receipt << "\r\n";
-  oss << "\r\n" << body;
-  const std::string s = oss.str();
+                      const char* ctype = "application/json", bool keep_alive = false) {
+  char cl_buf[32]{};
+  std::snprintf(cl_buf, sizeof(cl_buf), "%zu", body.size());
+  char code_buf[16]{};
+  std::snprintf(code_buf, sizeof(code_buf), "%d", code);
+  std::string s;
+  s.reserve(body.size() + verdict.size() + receipt.size() + 192u);
+  s += "HTTP/1.1 "; s += code_buf; s += ' '; s += reason;
+  s += "\r\nContent-Type: "; s += ctype;
+  s += "\r\nContent-Length: "; s += cl_buf;
+  s += keep_alive ? "\r\nConnection: keep-alive\r\n" : "\r\nConnection: close\r\n";
+  if (!verdict.empty()) { s += "X-Bastion-Verdict: "; s += verdict; s += "\r\n"; }
+  if (!receipt.empty()) { s += "X-Bastion-Receipt: "; s += receipt; s += "\r\n"; }
+  s += "\r\n";
+  s += body;
   send_all(fd, s.data(), s.size());
 }
 
