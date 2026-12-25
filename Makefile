@@ -39,6 +39,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/firewall/injection_guard.cpp \
   core/firewall/schema_linear_guard.cpp \
   core/firewall/ssrf_egress.cpp \
+  core/wire/provider_parser.cpp \
   core/crypto/capability_tokens.cpp \
   core/crypto/quorum_multisig.cpp \
   core/pii/pii_scanner.cpp \
@@ -76,6 +77,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_schema.cpp \
   core/tests/test_ssrf.cpp \
   core/tests/test_sandbox_kernel.cpp \
+  core/tests/test_wire.cpp \
   core/tests/test_budget.cpp \
   core/tests/test_anomaly.cpp \
   core/tests/test_shadow.cpp \

@@ -43,6 +43,7 @@ int run_hierarchy_tests();
 int run_schema_tests();
 int run_ssrf_tests();
 int run_sandbox_kernel_tests();
+int run_wire_tests();
 int run_canary_tests();
 int run_tx_tests();
 int run_ledger_tests();
@@ -110,6 +111,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "sandbox_kernel") {
     g_failures += run_sandbox_kernel_tests();
+  }
+  if (filter.empty() || filter == "wire") {
+    g_failures += run_wire_tests();
   }
   if (filter.empty() || filter == "canary") {
     g_failures += run_canary_tests();
