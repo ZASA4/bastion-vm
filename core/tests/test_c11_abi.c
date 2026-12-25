@@ -8,6 +8,7 @@
 #include "bvm_caps.h"
 #include "bvm_quorum.h"
 #include "bvm_vault.h"
+#include "bvm_canary.h"
 
 #include <stdio.h>
 #include <string.h>

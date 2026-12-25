@@ -62,7 +62,18 @@ int run_vault_tests() {
   }
   auto t1 = std::chrono::steady_clock::now();
   const double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
-  check_vt(ms < 250.0, "1000 ReDoS payloads linear-time", fails);
+#if defined(__SANITIZE_THREAD__) || defined(__SANITIZE_ADDRESS__)
+  const double max_ms = 1500.0;
+#elif defined(__has_feature)
+  #if __has_feature(thread_sanitizer) || __has_feature(address_sanitizer)
+  const double max_ms = 1500.0;
+  #else
+  const double max_ms = 50.0;
+  #endif
+#else
+  const double max_ms = 50.0;
+#endif
+  check_vt(ms < max_ms, "1000 ReDoS payloads linear-time", fails);
 
   bvm_vault_destroy(va);
   bvm_vault_destroy(vb);
