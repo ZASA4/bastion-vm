@@ -10,6 +10,7 @@ pub const BVM_ERR_TEMPORAL: i32 = -30;
 pub const BVM_ERR_SCHEMA: i32 = -31;
 pub const BVM_ERR_SSRF: i32 = -32;
 pub const BVM_ERR_REPLAY_CONFLICT: i32 = -33;
+pub const BVM_ERR_POST_FAILED: i32 = -34;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -35,6 +36,10 @@ extern "C" {
     pub fn bvm_platform_caps() -> u32;
     pub fn bvm_status_str(status: i32) -> *const c_char;
     pub fn bvm_sha256(data: *const u8, len: usize, out: *mut u8) -> i32;
+    pub fn bvm_sha3_256(data: *const u8, len: usize, out: *mut u8) -> i32;
+    pub fn bvm_mlkem768_keygen(pk: *mut u8, sk: *mut u8) -> i32;
+    pub fn bvm_post_binary_digest(out: *mut u8) -> i32;
+    pub fn bvm_dlp_shannon_entropy(token: *const c_char, len: usize) -> f64;
     pub fn bvm_ed25519_keypair(seed: *const u8, pk: *mut u8, sk: *mut u8) -> i32;
     pub fn bvm_ed25519_sign(msg: *const u8, msg_len: usize, sk: *const u8, sig: *mut u8) -> i32;
     pub fn bvm_ed25519_verify(msg: *const u8, msg_len: usize, pk: *const u8, sig: *const u8) -> i32;

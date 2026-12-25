@@ -18,6 +18,7 @@ const (
 	ErrSchema            int32 = C.BVM_ERR_SCHEMA
 	ErrSSRF              int32 = C.BVM_ERR_SSRF
 	ErrReplayConflict    int32 = C.BVM_ERR_REPLAY_CONFLICT
+	ErrPostFailed        int32 = C.BVM_ERR_POST_FAILED
 )
 
 // Version returns the native library version string ("1.0.0").
@@ -57,4 +58,24 @@ func SHA256(data []byte) [32]byte {
 	}
 	C.bvm_sha256(ptr, C.size_t(len(data)), (*C.uint8_t)(unsafe.Pointer(&out[0])))
 	return out
+}
+
+// SHA3_256 computes the FIPS 202 SHA3-256 digest of data.
+func SHA3_256(data []byte) [32]byte {
+	var out [32]byte
+	var ptr *C.uint8_t
+	if len(data) > 0 {
+		ptr = (*C.uint8_t)(unsafe.Pointer(&data[0]))
+	}
+	C.bvm_sha3_256(ptr, C.size_t(len(data)), (*C.uint8_t)(unsafe.Pointer(&out[0])))
+	return out
+}
+
+// DLPClassify evaluates text against source-code, SQL-AST, financial, and entropy rules.
+func DLPClassify(text string, entropyThreshold float64) bool {
+	var res C.bvm_dlp_result_t
+	cs := C.CString(text)
+	defer C.free(unsafe.Pointer(cs))
+	C.bvm_dlp_classify(cs, C.size_t(len(text)), C.double(entropyThreshold), &res)
+	return res.blocked != 0
 }

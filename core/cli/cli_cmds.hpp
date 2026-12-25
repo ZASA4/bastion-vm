@@ -106,6 +106,52 @@ inline int cmd_serve_native_probe() {
   return ok == BVM_OK ? 0 : 1;
 }
 
+inline int cmd_post() {
+  uint8_t seed[32]{0x41}, pk[32]{}, sk[64]{};
+  bvm_ed25519_keypair(seed, pk, sk);
+  bvm_post_report_t rep{};
+  const int32_t rc = bvm_post_run(sk, &rep);
+  const bool sig_ok = (rc == BVM_OK && bvm_post_verify_report(&rep, pk) == BVM_OK);
+  std::printf("{\"post_passed\":%s,\"kat_mask\":%u,\"elapsed_us\":%u,\"binary_digest_ok\":%s,\"attestation_verified\":%s}\n",
+              rep.passed ? "true" : "false", rep.kat_mask, rep.elapsed_us,
+              rep.binary_digest_ok ? "true" : "false", sig_ok ? "true" : "false");
+  return sig_ok ? 0 : 1;
+}
+
+inline int cmd_pqc_demo() {
+  uint8_t pk[BVM_HYBRID_KEM_PK_BYTES]{}, sk[BVM_HYBRID_KEM_SK_BYTES]{};
+  uint8_t ct[BVM_HYBRID_KEM_CT_BYTES]{}, ss1[32]{}, ss2[32]{};
+  const int32_t ok = (bvm_hybrid_kem_keygen(pk, sk) == BVM_OK &&
+                      bvm_hybrid_kem_encaps(pk, ct, ss1) == BVM_OK &&
+                      bvm_hybrid_kem_decaps(ct, sk, pk, ss2) == BVM_OK &&
+                      bvm_ct_equal(ss1, ss2, 32) == 1) ? 1 : 0;
+  std::printf("{\"pqc_hybrid_kem_verified\":%s,\"pk_bytes\":%u,\"ct_bytes\":%u,\"alg\":\"ML-KEM-768+X25519\"}\n",
+              ok ? "true" : "false", BVM_HYBRID_KEM_PK_BYTES, BVM_HYBRID_KEM_CT_BYTES);
+  return ok ? 0 : 1;
+}
+
+inline int cmd_smt_equiv() {
+  bvm_smt_policy_t a{}, b{};
+  a.mode = BVM_SMT_DENY_OVERRIDES; a.default_verdict = BVM_SMT_DENY;
+  a.rules[a.rule_count++] = bvm_smt_rule_t{1, 3, BVM_SMT_WILDCARD, BVM_SMT_ALLOW, 1, 1, 0, 0.0, 500.0};
+  b = a;
+  b.rules[0].amount_hi = 500.01;
+  bvm_smt_equiv_report_t rep{};
+  const int32_t rc = bvm_smt_check_equiv(&a, &b, &rep);
+  const bool ok = (rc == BVM_OK && !rep.equivalent && rep.witness.present);
+  std::printf("{\"smt_counterexample_found\":%s,\"cells_checked\":%llu,\"witness_amount\":%.4f}\n",
+              ok ? "true" : "false", static_cast<unsigned long long>(rep.cells_checked), rep.witness.amount);
+  return ok ? 0 : 1;
+}
+
+inline int cmd_dlp_scan(const char* text) {
+  bvm_dlp_result_t r{};
+  const int32_t rc = bvm_dlp_classify(text, std::strlen(text), 4.5, &r);
+  std::printf("{\"blocked\":%s,\"category\":\"%s\",\"flags\":%u,\"max_entropy\":%.2f}\n",
+              r.blocked ? "true" : "false", r.category, r.flags, r.max_entropy);
+  return rc == BVM_OK ? 0 : 1;
+}
+
 }  // namespace bvm_cli
 
 #endif  // BVM_CLI_CMDS_HPP

@@ -13,12 +13,15 @@ set(BVM_LIB_SRCS
   core/src/license_engine.cpp
   core/src/hot_arena.cpp
   core/crypto/sha_hash.cpp
+  core/crypto/keccak_shake.cpp
+  core/crypto/mlkem768.cpp
   core/crypto/chacha20_poly1305.cpp
   core/crypto/ed25519.cpp
   core/crypto/ed25519_batch.cpp
   core/crypto/x25519.cpp
   core/crypto/shamir_gf256.cpp
   core/crypto/kms_keyring.cpp
+  core/crypto/startup_post.cpp
   core/crypto/capability_tokens.cpp
   core/crypto/quorum_multisig.cpp
   core/vm/policy_compiler.cpp
@@ -27,6 +30,8 @@ set(BVM_LIB_SRCS
   core/vm/policy_prover.cpp
   core/vm/temporal_ltl.cpp
   core/vm/policy_hierarchy.cpp
+  core/vm/canary_rollout.cpp
+  core/vm/smt_polytope.cpp
   core/vm/shadow_replay.cpp
   core/ifc/taint_engine.cpp
   core/firewall/injection_guard.cpp
@@ -38,6 +43,7 @@ set(BVM_LIB_SRCS
   core/pii/pii_scanner.cpp
   core/pii/encrypted_vault.cpp
   core/pii/stream_vault.cpp
+  core/pii/dlp_classifier.cpp
   core/tx/cow_transaction.cpp
   core/tx/subprocess_sandbox.cpp
   core/ledger/audit_ledger.cpp
@@ -48,7 +54,10 @@ set(BVM_LIB_SRCS
   core/budget/idempotency_cache.cpp
   core/net/event_loop.cpp
   core/net/http_proxy.cpp
+  core/net/sse_stream_proxy.cpp
   core/net/reactor_pool.cpp
+  core/net/pq_noise_tunnel.cpp
+  core/net/cluster_gossip.cpp
 )
 
 add_library(bastion_vm SHARED ${BVM_LIB_SRCS})

@@ -19,8 +19,24 @@ int main(void) {
   if (strcmp(bvm_status_str(BVM_OK), "OK") != 0 ||
       strcmp(bvm_status_str(BVM_ERR_SEALED), "SEALED") != 0 ||
       strcmp(bvm_status_str(BVM_ERR_SSRF), "SSRF") != 0 ||
-      strcmp(bvm_status_str(BVM_ERR_REPLAY_CONFLICT), "REPLAY_CONFLICT") != 0) {
+      strcmp(bvm_status_str(BVM_ERR_REPLAY_CONFLICT), "REPLAY_CONFLICT") != 0 ||
+      strcmp(bvm_status_str(BVM_ERR_POST_FAILED), "POST_FAILED") != 0) {
     fprintf(stderr, "C11 ABI status str mismatch\n");
+    return 1;
+  }
+  uint8_t h3[32] = {0};
+  if (bvm_sha3_256((const uint8_t*)"abc", 3u, h3) != BVM_OK) {
+    fprintf(stderr, "C11 SHA3-256 check failed\n");
+    return 1;
+  }
+  bvm_post_report_t prep;
+  if (bvm_post_run(NULL, &prep) != BVM_OK || prep.passed != 1u) {
+    fprintf(stderr, "C11 POST check failed\n");
+    return 1;
+  }
+  bvm_dlp_result_t dlpr;
+  if (bvm_dlp_classify("DROP TABLE t;", 13u, 4.5, &dlpr) != BVM_OK || !dlpr.blocked) {
+    fprintf(stderr, "C11 DLP check failed\n");
     return 1;
   }
   bvm_ssrf_policy_t pol;

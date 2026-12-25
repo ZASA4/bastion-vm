@@ -34,6 +34,10 @@ class TestNativeAndPythonCLI(unittest.TestCase):
         self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--verify-consistency", "7", "16"], capture_output=True, text=True, check=True).stdout)["consistent"])
         self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--shamir-demo"], capture_output=True, text=True, check=True).stdout)["shamir_3of5_verified"])
         self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--serve-native"], capture_output=True, text=True, check=True).stdout)["native_proxy_ready"])
+        self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--post"], capture_output=True, text=True, check=True).stdout)["post_passed"])
+        self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--pqc-demo"], capture_output=True, text=True, check=True).stdout)["pqc_hybrid_kem_verified"])
+        self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--smt-equiv"], capture_output=True, text=True, check=True).stdout)["smt_counterexample_found"])
+        self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--dlp-scan", "DROP TABLE users; --"], capture_output=True, text=True, check=True).stdout)["blocked"])
 
         with tempfile.TemporaryDirectory() as tmp:
             pa = os.path.join(tmp, "a.pol")
@@ -48,11 +52,14 @@ class TestNativeAndPythonCLI(unittest.TestCase):
     def test_ffi_binding_symbol_parity(self) -> None:
         hdr = (ROOT / "core" / "include" / "bastion_vm.h").read_text(encoding="utf-8")
         for inc in ("bvm_kms.h", "bvm_wal.h", "bvm_temporal.h", "bvm_hierarchy.h", "bvm_schema.h",
-                    "bvm_ssrf.h", "bvm_wire.h", "bvm_cache.h", "bvm_net_proxy.h", "bvm_siem.h", "bvm_stream_vault.h"):
+                    "bvm_ssrf.h", "bvm_wire.h", "bvm_cache.h", "bvm_net_proxy.h", "bvm_siem.h",
+                    "bvm_stream_vault.h", "bvm_pqc.h", "bvm_tunnel.h", "bvm_post.h",
+                    "bvm_cluster.h", "bvm_rollout.h", "bvm_smt_prover.h", "bvm_dlp.h"):
             self.assertIn(inc, hdr)
         rs = (ROOT / "bindings" / "rust" / "bastion_vm.rs").read_text(encoding="utf-8")
         go = (ROOT / "bindings" / "go" / "bastion_vm.go").read_text(encoding="utf-8")
-        for sym in ("bvm_version", "bvm_abi_version", "bvm_platform_caps", "bvm_ssrf_check", "bvm_sha256"):
+        for sym in ("bvm_version", "bvm_abi_version", "bvm_platform_caps", "bvm_ssrf_check",
+                    "bvm_sha256", "bvm_sha3_256"):
             self.assertIn(sym, rs)
             self.assertIn(sym, go)
 

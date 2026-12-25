@@ -19,7 +19,10 @@ class TestPackaging(unittest.TestCase):
         cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
         for flag in ("-Wall", "-Wextra", "-Werror", "-Wshadow", "-Wformat=2", "-Wnull-dereference"):
             self.assertIn(flag, cmake)
-        for tgt in ("bastion-proxy", "core/crypto/ed25519_batch.cpp", "core/net/event_loop.cpp", "core/ledger/siem_exporter.cpp"):
+        for tgt in ("bastion-proxy", "core/crypto/ed25519_batch.cpp", "core/net/event_loop.cpp",
+                    "core/ledger/siem_exporter.cpp", "core/crypto/mlkem768.cpp",
+                    "core/net/pq_noise_tunnel.cpp", "core/net/cluster_gossip.cpp",
+                    "core/vm/smt_polytope.cpp", "core/pii/dlp_classifier.cpp"):
             self.assertIn(tgt, cmake)
         docker = (ROOT / "Dockerfile").read_text(encoding="utf-8")
         self.assertIn("USER bastion", docker)

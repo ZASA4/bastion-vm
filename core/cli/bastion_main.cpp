@@ -92,12 +92,17 @@ int main(int argc, char** argv) {
     std::fprintf(stderr,
                  "Usage: bastion-vm --version|--self-test|--eval-policy|--diff-policy|"
                  "--verify-ledger|--verify-license|--check-temporal|--check-ssrf|"
-                 "--verify-bundle|--verify-consistency|--shamir-demo|--serve-native\n");
+                 "--verify-bundle|--verify-consistency|--shamir-demo|--serve-native|"
+                 "--post|--pqc-demo|--smt-equiv|--dlp-scan\n");
     return 1;
   }
   const std::string cmd(argv[1]);
   if (cmd == "--version") { std::printf("bastion-vm v%s\n", bvm_version()); return 0; }
   if (cmd == "--self-test") return run_self_test();
+  if (cmd == "--post") return bvm_cli::cmd_post();
+  if (cmd == "--pqc-demo") return bvm_cli::cmd_pqc_demo();
+  if (cmd == "--smt-equiv") return bvm_cli::cmd_smt_equiv();
+  if (cmd == "--dlp-scan" && argc >= 3) return bvm_cli::cmd_dlp_scan(argv[2]);
   if (cmd == "--verify-ledger") return run_verify_ledger();
   if (cmd == "--verify-license") return run_verify_license();
   if (cmd == "--check-temporal") return bvm_cli::cmd_check_temporal();
