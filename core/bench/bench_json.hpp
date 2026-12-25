@@ -33,20 +33,33 @@ inline const char* hw_arch_str() {
 struct Metrics {
   double chacha20_neon_mbs = 0.0;
   double pii_simd_mbs = 0.0;
+  double pii_prose_mbs = 0.0;
   double stream_leak_rate = 0.0;
   double ed_sign_us = 0.0;
   double ed_ver_us = 0.0;
   double ed_batch16_per_sig_us = 0.0;
   double x25519_ecdh_us = 0.0;
+  double mlkem768_keygen_us = 0.0;
+  double mlkem768_encaps_us = 0.0;
+  double mlkem768_decaps_us = 0.0;
+  double pq_hybrid_tunnel_handshake_us = 0.0;
+  double startup_post_ms = 0.0;
   double proxy_p50_us = 0.0;
   double proxy_p99_us = 0.0;
   double proxy_rps = 0.0;
+  double proxy_keepalive_p50_us = 0.0;
+  double proxy_keepalive_p99_us = 0.0;
+  double proxy_keepalive_rps = 0.0;
   double wire_parse_p50_us = 0.0;
   double bvm_eval_p50_us = 0.0;
   double hierarchy_3tier_p50_us = 0.0;
   double temporal_mtl_step_p50_us = 0.0;
   double temporal_mtl_step_ns = 0.0;
   double temporal_cross_turn_block_rate = 0.0;
+  double smt_polytope_equiv_us = 0.0;
+  bool rollout_auto_rollback_verified = false;
+  double cluster_crdt_converge_ms = 0.0;
+  double dlp_classify_p50_us = 0.0;
   double kms_hkdf_derive_us = 0.0;
   double shamir_3of5_unseal_us = 0.0;
   bool kms_rotation_zero_downtime = false;
@@ -67,7 +80,7 @@ struct Metrics {
   double quorum_us = 0.0;
   double cow_ms = 0.0;
   double vault_p50_us = 0.0;
-  int diff_fuzz_cases = 150000;
+  int diff_fuzz_cases = 250000;
   int owasp_categories = 10;
 };
 
@@ -77,20 +90,33 @@ inline void print_json(const Metrics& m) {
     "  \"version\": \"1.0.0\",\n"
     "  \"chacha20_poly1305_neon_mbs\": %.2f,\n"
     "  \"pii_scan_simd_mbs\": %.2f,\n"
+    "  \"pii_scan_prose_mbs\": %.2f,\n"
     "  \"stream_vault_split_leak_rate\": %.1f,\n"
     "  \"ed25519_sign_us\": %.2f,\n"
     "  \"ed25519_verify_us\": %.2f,\n"
     "  \"ed25519_batch16_per_sig_us\": %.2f,\n"
     "  \"x25519_ecdh_us\": %.2f,\n"
+    "  \"mlkem768_keygen_us\": %.2f,\n"
+    "  \"mlkem768_encaps_us\": %.2f,\n"
+    "  \"mlkem768_decaps_us\": %.2f,\n"
+    "  \"pq_hybrid_tunnel_handshake_us\": %.2f,\n"
+    "  \"startup_post_ms\": %.3f,\n"
     "  \"native_cpp_proxy_p50_us\": %.2f,\n"
     "  \"native_cpp_proxy_p99_us\": %.2f,\n"
     "  \"native_cpp_proxy_rps\": %.2f,\n"
+    "  \"native_cpp_proxy_keepalive_p50_us\": %.2f,\n"
+    "  \"native_cpp_proxy_keepalive_p99_us\": %.2f,\n"
+    "  \"native_cpp_proxy_keepalive_rps\": %.2f,\n"
     "  \"wire_parse_p50_us\": %.3f,\n"
     "  \"bvm_eval_p50_us\": %.3f,\n"
     "  \"hierarchy_3tier_p50_us\": %.3f,\n"
     "  \"temporal_mtl_step_p50_us\": %.4f,\n"
     "  \"temporal_mtl_step_ns\": %.2f,\n"
     "  \"temporal_cross_turn_block_rate\": %.1f,\n"
+    "  \"smt_polytope_equiv_us\": %.2f,\n"
+    "  \"rollout_auto_rollback_verified\": %s,\n"
+    "  \"cluster_crdt_converge_ms\": %.3f,\n"
+    "  \"dlp_classify_p50_us\": %.3f,\n"
     "  \"kms_hkdf_derive_us\": %.2f,\n"
     "  \"shamir_3of5_unseal_us\": %.2f,\n"
     "  \"kms_rotation_zero_downtime\": %s,\n"
@@ -118,12 +144,17 @@ inline void print_json(const Metrics& m) {
     "  \"pytest_warnings\": 0,\n"
     "  \"hw_arch\": \"%s\"\n"
     "}\n",
-    m.chacha20_neon_mbs, m.pii_simd_mbs, m.stream_leak_rate,
+    m.chacha20_neon_mbs, m.pii_simd_mbs, m.pii_prose_mbs, m.stream_leak_rate,
     m.ed_sign_us, m.ed_ver_us, m.ed_batch16_per_sig_us, m.x25519_ecdh_us,
-    m.proxy_p50_us, m.proxy_p99_us, m.proxy_rps, m.wire_parse_p50_us,
-    m.bvm_eval_p50_us, m.hierarchy_3tier_p50_us, m.temporal_mtl_step_p50_us,
-    m.temporal_mtl_step_ns,
-    m.temporal_cross_turn_block_rate, m.kms_hkdf_derive_us, m.shamir_3of5_unseal_us,
+    m.mlkem768_keygen_us, m.mlkem768_encaps_us, m.mlkem768_decaps_us,
+    m.pq_hybrid_tunnel_handshake_us, m.startup_post_ms,
+    m.proxy_p50_us, m.proxy_p99_us, m.proxy_rps,
+    m.proxy_keepalive_p50_us, m.proxy_keepalive_p99_us, m.proxy_keepalive_rps,
+    m.wire_parse_p50_us, m.bvm_eval_p50_us, m.hierarchy_3tier_p50_us,
+    m.temporal_mtl_step_p50_us, m.temporal_mtl_step_ns, m.temporal_cross_turn_block_rate,
+    m.smt_polytope_equiv_us, m.rollout_auto_rollback_verified ? "true" : "false",
+    m.cluster_crdt_converge_ms, m.dlp_classify_p50_us,
+    m.kms_hkdf_derive_us, m.shamir_3of5_unseal_us,
     m.kms_rotation_zero_downtime ? "true" : "false", m.wal_crash_recovery_loss_rate,
     m.merkle_consistency_verify_us, m.wal_bundle_verify_us, m.schema_linear_block_rate,
     m.ssrf_bypass_block_rate, m.kernel_sandbox_containment_rate,

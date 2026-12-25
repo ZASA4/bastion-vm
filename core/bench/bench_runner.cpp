@@ -1,6 +1,7 @@
 #include "bastion_vm.h"
 #include "bench/bench_json.hpp"
 #include "bench/bench_phase2.hpp"
+#include "bench/bench_phase3.hpp"
 
 #include <cstdio>
 #include <cstdlib>
@@ -103,6 +104,16 @@ int main() {
   const double pii_sec = us_since(tp0) / 1e6;
   m.pii_simd_mbs = (static_cast<double>(pii_big.size() * 20) / (1024.0 * 1024.0)) / (pii_sec > 1e-9 ? pii_sec : 1e-9);
 
+  // Clean prose workload for 64-byte NEON vmaxvq_u8 fast-skip throughput
+  const std::string prose_unit =
+      "Quarterly engineering summary covering distributed reliability metrics and release milestones across regions. ";
+  std::string prose_big;
+  for (int i = 0; i < 256; ++i) prose_big += prose_unit;
+  auto tpr0 = Clock::now();
+  for (int i = 0; i < 20; ++i) bvm_pii_scan(prose_big.data(), prose_big.size(), spans.data(), 1024, &sc);
+  const double prose_sec = us_since(tpr0) / 1e6;
+  m.pii_prose_mbs = (static_cast<double>(prose_big.size() * 20) / (1024.0 * 1024.0)) / (prose_sec > 1e-9 ? prose_sec : 1e-9);
+
   bvm_vault_t* vault = bvm_vault_create(key, "bench-v");
   char rbuf[512]{}, obuf[512]{}; size_t rl = 0, ol = 0; uint32_t rc = 0;
   std::vector<double> v_lat;
@@ -142,6 +153,7 @@ int main() {
   m.chacha20_neon_mbs = (static_cast<double>(pt.size() * 32) / (1024.0 * 1024.0)) / (aead_sec > 1e-9 ? aead_sec : 1e-9);
 
   bvm_bench::bench_phase2_suite(m, prog, ctx, key, pk, sk);
+  bvm_bench::bench_phase3_suite(m, prog, ctx, key, pk, sk);
   bvm_bench::print_json(m);
   return 0;
 }
