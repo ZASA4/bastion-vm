@@ -1,19 +1,19 @@
-# bastion-vm Threat Model (STRIDE & OWASP LLM Top 10)
+# bastion-vm Threat Model (STRIDE, Post-Quantum & OWASP LLM Top 10)
 
 ## Assets & Trust Boundaries
-- **Protected Assets**: Root KMS key (Shamir-split), tenant API keys & PII, LLM system prompts, enterprise audit logs, cloud/internal network endpoints, filesystem outside workspace.
-- **Untrusted Inputs**: LLM prompts, RAG documents, MCP tool arguments, SSE streams, HTTP headers, upstream 5xx/compromised responses, tampered policy bundles, disk tail corruption.
+- **Protected Assets**: Root KMS key (Shamir-split), post-quantum tunnel keys, proprietary source code/SQL schemas/credentials, tenant API keys & PII, LLM system prompts, enterprise audit logs, cloud/internal network endpoints, filesystem outside workspace.
+- **Untrusted Inputs**: LLM prompts, RAG documents, MCP tool arguments, chunked SSE streams, HTTP headers, upstream 5xx/compromised responses, tampered policy bundles, rogue cluster gossip UDP frames, compromised binaries, disk tail corruption.
 
 ## STRIDE Mitigation Matrix
 | Threat | Surface | Control | Verification |
 | :--- | :--- | :--- | :--- |
-| **Spoofing** | Policy bundles, quorum, receipts, webhooks | Ed25519 (canonical `S < L`, torsion rejection), HMAC-SHA256 | RFC 8032 vectors, tamper tests, batch16 reject |
-| **Tampering** | Audit WAL, history truncation, replay | ChaCha20-Poly1305 AEAD, RFC 6962 consistency proofs, idempotency SHA-256 | `test_wal`, `test_cache`, 1-bit disk corruption |
-| **Repudiation** | Agent tool actions | Hash-chained Ed25519 Merkle receipts & offline regulator bundles | `bvm_ledger_verify_all`, `bvm_wal_verify_bundle` |
-| **Information Disclosure** | SSE split secrets, cross-tenant cache, canary leaks | Overlap-window streaming vault, HKDF per-tenant cache AAD, canary kill-switch | `test_stream_vault` (every byte split), `test_cache` |
-| **Denial of Service** | Infinite loops, deep JSON, flood, unbounded spend | Fuel-bounded VM, depth-32 wire parser, bounded queue (`503`), budget/rate caps | `test_wire`, `test_proxy_load`, `test_zero_malloc` |
-| **Elevation of Privilege** | Child dept policy, SSRF, kernel escape | Deny-overrides hierarchy + static prover, IPv4/IPv6 SSRF, macOS Seatbelt + `setrlimit` | `test_hierarchy`, `test_ssrf`, `test_sandbox_kernel` |
+| **Spoofing** | Policy bundles, quorum, receipts, gossip, tunnel peers | Ed25519 (canonical `S < L`, torsion reject), signed UDP gossip (`BCG1`), Noise_IK mutual auth + ML-KEM-768 | RFC 8032 vectors, `test_cluster`, `test_tunnel` MITM reject |
+| **Tampering** | Audit WAL, history truncation, replay, binary, bad rollout | ChaCha20-Poly1305 AEAD, RFC 6962 proofs, Startup POST binary SHA-256 attestation, canary auto-rollback | `test_wal`, `test_post` fault inject, `test_rollout` |
+| **Repudiation** | Agent tool actions & startup integrity | Hash-chained Ed25519 Merkle receipts, offline regulator bundles, Ed25519-signed POST receipts | `bvm_ledger_verify_all`, `bvm_post_verify_report` |
+| **Information Disclosure** | Harvest-now-decrypt-later, SSE split secrets, IP/code leaks, canary leaks | Hybrid X25519+ML-KEM-768 KEM, overlap-window SSE vault, DLP/SQL-AST/entropy classifier, HKDF tenant cache AAD | `test_pqc`, `test_sse_keepalive`, `test_dlp`, `test_cache` |
+| **Denial of Service** | Infinite loops, deep JSON, flood, cluster overspend, unbounded alloc | Fuel-bounded VM, depth-32 wire parser, Keep-Alive queue backpressure (`503`), CRDT global spend, ring-buffer circuit breaker | `test_wire`, `test_cluster`, `test_zero_malloc` (0 allocs) |
+| **Elevation of Privilege** | Child dept policy, 1-cent regression, SSRF, kernel escape | Deny-overrides hierarchy + SMT polytope equivalence/non-escalation prover, IPv4/IPv6 SSRF, macOS Seatbelt + `setrlimit` | `test_smt_prover`, `test_hierarchy`, `test_sandbox_kernel` |
 
 ## Residual Risks & Operational Assumptions
 - On Linux without root/user namespaces, kernel containment relies on `setrlimit`, `chdir`, env-scrubbing, and systemd/Kubernetes hardening (`deploy/bastion-proxy.service`, `deploy/k8s-deployment.yaml`).
-- Upstream TLS termination is delegated to an ingress/service mesh in front of `bastion-proxy` unless running over loopback/private VPC.
+- Public internet ingress TLS termination is delegated to a service mesh/ingress in front of `bastion-proxy`; internal agent-to-proxy transport uses `bvm_tunnel.h` (Noise_IK + ML-KEM-768).
