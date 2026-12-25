@@ -26,7 +26,6 @@ void append_u64(std::vector<uint8_t>& buf, uint64_t v) {
 
 void compute_bundle_digest(const bvm_policy_bundle_t* b, uint8_t out[32]) {
   std::vector<uint8_t> ser;
-  ser.reserve(128 + b->program.code_len * 12 + b->program.str_used);
   append_u32(ser, b->magic);
   append_u64(ser, b->bundle_version);
   append_u64(ser, b->issued_epoch);

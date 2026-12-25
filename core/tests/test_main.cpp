@@ -42,6 +42,7 @@ int run_budget_tests();
 int run_anomaly_tests();
 int run_shadow_tests();
 int run_license_tests();
+int run_diff_fuzz_tests();
 
 int main(int argc, char** argv) {
   std::string filter;
@@ -98,6 +99,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "license") {
     g_failures += run_license_tests();
+  }
+  if (filter.empty() || filter == "fuzz") {
+    g_failures += run_diff_fuzz_tests();
   }
   if (g_failures > 0) {
     std::fprintf(stderr, "test_suite FAILED (%d failures)\n", g_failures);

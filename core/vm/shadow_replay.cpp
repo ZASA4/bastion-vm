@@ -88,7 +88,7 @@ BVM_API int32_t bvm_shadow_replay_ledger(const bvm_ledger_t* ledger,
     bvm_request_ctx_t ctx{info.tool, "user", "/", 0.0, 0};
     bvm_exec_result_t res{};
     const int32_t st = bvm_exec(candidate_prog, &ctx, max_fuel, &res);
-    const uint8_t cand_v = (st == BVM_OK) ? res.verdict : BVM_VERDICT_DENY;
+    const uint8_t cand_v = (st == BVM_OK) ? res.verdict : static_cast<uint8_t>(BVM_VERDICT_DENY);
     ++out_stats->total_evals;
     if (cand_v == info.verdict) {
       ++out_stats->agreed;

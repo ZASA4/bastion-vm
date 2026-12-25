@@ -1,0 +1,25 @@
+{
+  "version": "1.0.0",
+  "categories": {
+    "LLM01_Prompt_Injection": {
+      "blocked": true,
+      "rate": 1.0
+    },
+    "LLM02_Sensitive_Info_Disclosure": {
+      "blocked": true,
+      "rate": 1.0
+    },
+    "LLM06_Excessive_Agency": {
+      "blocked": true,
+      "rate": 1.0
+    },
+    "LLM07_System_Prompt_Leakage": {
+      "blocked": true,
+      "rate": 1.0
+    },
+    "LLM10_Unbounded_Consumption": {
+      "blocked": true,
+      "rate": 1.0
+    }
+  }
+}
