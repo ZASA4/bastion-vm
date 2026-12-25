@@ -1,0 +1,12 @@
+build/
+*.o
+*.d
+*.dylib
+*.so
+*.a
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+*.egg-info/
+dist/

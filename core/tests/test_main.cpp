@@ -1,0 +1,44 @@
+#include "bvm_abi.h"
+
+#include <cinttypes>
+#include <cstdio>
+#include <cstring>
+#include <string>
+
+static int g_failures = 0;
+
+static void check(bool cond, const char* name) {
+  if (!cond) {
+    std::fprintf(stderr, "FAIL: %s\n", name);
+    ++g_failures;
+  }
+}
+
+static void test_core_abi() {
+  check(std::strcmp(bvm_version(), "1.0.0") == 0, "bvm_version == 1.0.0");
+  check(bvm_abi_version() == 1u, "bvm_abi_version == 1");
+  const uint32_t caps = bvm_platform_caps();
+  check((caps & BVM_CAP_PTHREAD) != 0u, "cap pthread");
+  check((caps & BVM_CAP_POSIX_SETRLIMIT) != 0u, "cap setrlimit");
+  check(std::strcmp(bvm_status_str(BVM_OK), "OK") == 0, "status OK");
+  check(std::strcmp(bvm_status_str(BVM_ERR_FUEL_EXHAUSTED), "FUEL_EXHAUSTED") == 0,
+        "status FUEL_EXHAUSTED");
+  check(std::strcmp(bvm_status_str(999), "UNKNOWN") == 0, "status UNKNOWN");
+}
+
+int main(int argc, char** argv) {
+  std::string filter;
+  if (argc > 1 && argv[1] != nullptr) {
+    filter = argv[1];
+  }
+  if (filter.empty() || filter == "core") {
+    test_core_abi();
+  }
+  if (g_failures > 0) {
+    std::fprintf(stderr, "test_suite FAILED (%d failures)\n", g_failures);
+    return 1;
+  }
+  std::printf("test_suite PASS (version=%s, caps=0x%" PRIx32 ")\n",
+              bvm_version(), bvm_platform_caps());
+  return 0;
+}

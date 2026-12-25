@@ -1,0 +1,58 @@
+.PHONY: all release san_mem san_thread clean test_c11
+
+UNAME_S := $(shell uname -s)
+CXX := c++
+CC := cc
+
+COMMON_WARN := -Wall -Wextra -Werror -Wshadow -Wformat=2 -Wnull-dereference
+CXXFLAGS_BASE := -std=c++20 $(COMMON_WARN) -pthread -Icore/include -Icore
+CFLAGS_C11 := -std=c11 -Wall -Wextra -Werror -Icore/include
+
+ifeq ($(UNAME_S),Darwin)
+  LIB_EXT := dylib
+  SHLIB_FLAGS := -dynamiclib -Wl,-install_name,@rpath/libbastion_vm.dylib
+  ASAN_FLAGS := -fsanitize=address,undefined -fno-omit-frame-pointer -O1 -g
+  TSAN_FLAGS := -fsanitize=thread -fno-omit-frame-pointer -O1 -g
+else
+  LIB_EXT := so
+  SHLIB_FLAGS := -shared -Wl,-soname,libbastion_vm.so
+  ASAN_FLAGS := -fsanitize=address,undefined -fno-omit-frame-pointer -O1 -g
+  TSAN_FLAGS := -fsanitize=thread -fno-omit-frame-pointer -O1 -g
+endif
+
+BUILD_DIR := build
+LIB_SRCS := core/src/bvm_core.cpp
+TEST_SRCS := core/tests/test_main.cpp
+
+REL_LIB := $(BUILD_DIR)/libbastion_vm.$(LIB_EXT)
+REL_TEST := $(BUILD_DIR)/test_suite
+C11_TEST := $(BUILD_DIR)/test_c11_abi
+ASAN_TEST := $(BUILD_DIR)/test_suite_asan
+TSAN_TEST := $(BUILD_DIR)/test_suite_tsan
+
+all: release
+
+$(BUILD_DIR):
+	@mkdir -p $(BUILD_DIR)
+
+release: $(REL_LIB) $(REL_TEST) $(C11_TEST)
+
+$(REL_LIB): $(LIB_SRCS) | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS_BASE) -O3 -fPIC $(SHLIB_FLAGS) $(LIB_SRCS) -o $@
+
+$(REL_TEST): $(TEST_SRCS) $(REL_LIB) | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS_BASE) -O3 $(TEST_SRCS) -L$(BUILD_DIR) -lbastion_vm -Wl,-rpath,@loader_path -Wl,-rpath,'$$ORIGIN' -o $@
+
+$(C11_TEST): core/tests/test_c11_abi.c $(REL_LIB) | $(BUILD_DIR)
+	$(CC) $(CFLAGS_C11) core/tests/test_c11_abi.c -L$(BUILD_DIR) -lbastion_vm -Wl,-rpath,@loader_path -Wl,-rpath,'$$ORIGIN' -o $@
+
+test_c11: $(C11_TEST)
+
+san_mem: $(LIB_SRCS) $(TEST_SRCS) | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS_BASE) $(ASAN_FLAGS) $(LIB_SRCS) $(TEST_SRCS) -o $(ASAN_TEST)
+
+san_thread: $(LIB_SRCS) $(TEST_SRCS) | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS_BASE) $(TSAN_FLAGS) $(LIB_SRCS) $(TEST_SRCS) -o $(TSAN_TEST)
+
+clean:
+	rm -rf $(BUILD_DIR)
