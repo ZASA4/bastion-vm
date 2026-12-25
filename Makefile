@@ -59,6 +59,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/net/event_loop.cpp \
   core/net/http_proxy.cpp \
   core/net/reactor_pool.cpp \
+  core/net/pq_noise_tunnel.cpp \
   core/firewall/anomaly_guard.cpp \
   core/vm/shadow_replay.cpp \
   core/src/license_engine.cpp \
@@ -66,6 +67,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
 TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_crypto.cpp \
   core/tests/test_pqc.cpp \
+  core/tests/test_tunnel.cpp \
   core/tests/test_vm.cpp \
   core/tests/test_bundle.cpp \
   core/tests/test_prover.cpp \
