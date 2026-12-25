@@ -40,7 +40,8 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/tx/subprocess_sandbox.cpp \
   core/ledger/audit_ledger.cpp \
   core/budget/circuit_breaker.cpp \
-  core/firewall/anomaly_guard.cpp
+  core/firewall/anomaly_guard.cpp \
+  core/vm/shadow_replay.cpp
 TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_crypto.cpp \
   core/tests/test_vm.cpp \
@@ -55,7 +56,8 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_tx.cpp \
   core/tests/test_ledger.cpp \
   core/tests/test_budget.cpp \
-  core/tests/test_anomaly.cpp
+  core/tests/test_anomaly.cpp \
+  core/tests/test_shadow.cpp
 
 REL_LIB := $(BUILD_DIR)/libbastion_vm.$(LIB_EXT)
 REL_TEST := $(BUILD_DIR)/test_suite
