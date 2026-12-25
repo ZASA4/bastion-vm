@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bastion-vm"
+version = "1.0.0"
+description = "Deterministic Sovereign AI Execution VM, IFC Taint Engine, Capability Delegation & Cryptographic Compliance Control Plane"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+bastion-vm-runtime = "bastion_vm.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "runtime" }
+
+[tool.setuptools.packages.find]
+where = ["runtime"]
+include = ["bastion_vm*"]
