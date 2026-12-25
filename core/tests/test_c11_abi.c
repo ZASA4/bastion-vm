@@ -2,6 +2,7 @@
 #include "bvm_crypto.h"
 #include "bvm_vm.h"
 #include "bvm_bundle.h"
+#include "bvm_prover.h"
 
 #include <stdio.h>
 #include <string.h>
