@@ -6,6 +6,7 @@
 #include "bvm_ifc.h"
 #include "bvm_injection.h"
 #include "bvm_caps.h"
+#include "bvm_quorum.h"
 
 #include <stdio.h>
 #include <string.h>
