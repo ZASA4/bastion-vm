@@ -77,7 +77,8 @@ class TestProxyE2E(unittest.TestCase):
                 hdr = dict(resp.headers.items())
                 return resp.status, (json.loads(raw) if "json" in hdr.get("Content-Type", "") else {"raw": raw}), hdr
         except urllib.error.HTTPError as exc:
-            return exc.code, json.loads(exc.read().decode("utf-8")), dict(exc.headers.items())
+            with exc:
+                return exc.code, json.loads(exc.read().decode("utf-8")), dict(exc.headers.items())
 
     def test_pii_redacted_restored_and_receipt(self) -> None:
         secret = "sk-projSecretValue9999999999"
