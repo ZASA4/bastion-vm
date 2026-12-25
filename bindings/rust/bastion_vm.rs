@@ -1,0 +1,72 @@
+//! Zero-dependency Rust FFI binding for bastion-vm (v1.0.0, pure C11 ABI).
+
+use std::ffi::{CStr, CString};
+use std::os::raw::{c_char, c_int, c_void};
+
+pub const BVM_OK: i32 = 0;
+pub const BVM_ERR_SEALED: i32 = -28;
+pub const BVM_ERR_REVOKED: i32 = -29;
+pub const BVM_ERR_TEMPORAL: i32 = -30;
+pub const BVM_ERR_SCHEMA: i32 = -31;
+pub const BVM_ERR_SSRF: i32 = -32;
+pub const BVM_ERR_REPLAY_CONFLICT: i32 = -33;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BvmSsrfPolicy {
+    pub require_https: u8,
+    pub allowlist_mode: u8,
+    pub deny_count: u8,
+    pub allow_count: u8,
+    pub deny_domains: [[u8; 64]; 16],
+    pub allow_domains: [[u8; 64]; 16],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BvmShamirShare {
+    pub index: u8,
+    pub value: [u8; 32],
+}
+
+extern "C" {
+    pub fn bvm_version() -> *const c_char;
+    pub fn bvm_abi_version() -> u32;
+    pub fn bvm_platform_caps() -> u32;
+    pub fn bvm_status_str(status: i32) -> *const c_char;
+    pub fn bvm_sha256(data: *const u8, len: usize, out: *mut u8) -> i32;
+    pub fn bvm_ed25519_keypair(seed: *const u8, pk: *mut u8, sk: *mut u8) -> i32;
+    pub fn bvm_ed25519_sign(msg: *const u8, msg_len: usize, sk: *const u8, sig: *mut u8) -> i32;
+    pub fn bvm_ed25519_verify(msg: *const u8, msg_len: usize, pk: *const u8, sig: *const u8) -> i32;
+    pub fn bvm_x25519_pubkey(scalar: *const u8, pk: *mut u8) -> i32;
+    pub fn bvm_x25519_scalarmult(scalar: *const u8, u: *const u8, out: *mut u8) -> i32;
+    pub fn bvm_hkdf_extract(salt: *const u8, salt_len: usize, ikm: *const u8, ikm_len: usize, prk: *mut u8) -> i32;
+    pub fn bvm_shamir_split(secret: *const u8, t: u8, n: u8, seed: *const u8, out: *mut BvmShamirShare) -> i32;
+    pub fn bvm_shamir_combine(shares: *const BvmShamirShare, count: u8, out: *mut u8) -> i32;
+    pub fn bvm_ssrf_policy_init(pol: *mut BvmSsrfPolicy, require_https: c_int);
+    pub fn bvm_ssrf_check(pol: *const BvmSsrfPolicy, url: *const c_char, url_len: usize) -> i32;
+    pub fn bvm_kms_create() -> *mut c_void;
+    pub fn bvm_kms_destroy(kms: *mut c_void);
+    pub fn bvm_wal_open(path: *const c_char, master_key: *const u8) -> *mut c_void;
+    pub fn bvm_wal_close(wal: *mut c_void);
+}
+
+pub fn version() -> &'static str {
+    unsafe { CStr::from_ptr(bvm_version()).to_str().unwrap_or("unknown") }
+}
+
+pub fn check_ssrf(url: &str, require_https: bool) -> i32 {
+    let mut pol = BvmSsrfPolicy {
+        require_https: 0,
+        allowlist_mode: 0,
+        deny_count: 0,
+        allow_count: 0,
+        deny_domains: [[0; 64]; 16],
+        allow_domains: [[0; 64]; 16],
+    };
+    let c_url = CString::new(url).unwrap_or_default();
+    unsafe {
+        bvm_ssrf_policy_init(&mut pol, if require_https { 1 } else { 0 });
+        bvm_ssrf_check(&pol, c_url.as_ptr(), url.len())
+    }
+}

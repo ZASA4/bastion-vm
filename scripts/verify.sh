@@ -37,6 +37,9 @@ make -j"$NCPU" release
 if [ -x ./build/bastion-vm ]; then
   ./build/bastion-vm --self-test
 fi
+if [ -x ./build/bastion-proxy ]; then
+  ./build/bastion-proxy --version
+fi
 echo "G3 PASS"
 
 echo "=== G4: ASan + UBSan ==="

@@ -97,6 +97,7 @@ REL_LIB := $(BUILD_DIR)/libbastion_vm.$(LIB_EXT)
 REL_TEST := $(BUILD_DIR)/test_suite
 ZERO_MALLOC_TEST := $(BUILD_DIR)/test_zero_malloc
 CLI_BIN := $(BUILD_DIR)/bastion-vm
+PROXY_BIN := $(BUILD_DIR)/bastion-proxy
 BENCH_BIN := $(BUILD_DIR)/bench_runner
 C11_TEST := $(BUILD_DIR)/test_c11_abi
 ASAN_TEST := $(BUILD_DIR)/test_suite_asan
@@ -107,13 +108,16 @@ all: release
 $(BUILD_DIR):
 	@mkdir -p $(BUILD_DIR)
 
-release: $(REL_LIB) $(REL_TEST) $(C11_TEST) $(ZERO_MALLOC_TEST) $(CLI_BIN) $(BENCH_BIN)
+release: $(REL_LIB) $(REL_TEST) $(C11_TEST) $(ZERO_MALLOC_TEST) $(CLI_BIN) $(PROXY_BIN) $(BENCH_BIN)
 
 $(BENCH_BIN): core/bench/bench_runner.cpp core/bench/bench_json.hpp $(REL_LIB) | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS_BASE) -O3 core/bench/bench_runner.cpp -L$(BUILD_DIR) -lbastion_vm -Wl,-rpath,@loader_path -Wl,-rpath,'$$ORIGIN' -o $@
 
-$(CLI_BIN): core/cli/bastion_main.cpp $(REL_LIB) | $(BUILD_DIR)
+$(CLI_BIN): core/cli/bastion_main.cpp core/cli/cli_cmds.hpp $(REL_LIB) | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS_BASE) -O3 core/cli/bastion_main.cpp -L$(BUILD_DIR) -lbastion_vm -Wl,-rpath,@loader_path -Wl,-rpath,'$$ORIGIN' -o $@
+
+$(PROXY_BIN): core/cli/proxy_main.cpp $(REL_LIB) | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS_BASE) -O3 core/cli/proxy_main.cpp -L$(BUILD_DIR) -lbastion_vm -Wl,-rpath,@loader_path -Wl,-rpath,'$$ORIGIN' -o $@
 
 $(ZERO_MALLOC_TEST): core/tests/test_zero_malloc.cpp $(REL_LIB) | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS_BASE) -O3 core/tests/test_zero_malloc.cpp -L$(BUILD_DIR) -lbastion_vm -Wl,-rpath,@loader_path -Wl,-rpath,'$$ORIGIN' -o $@
