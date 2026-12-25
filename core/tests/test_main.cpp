@@ -47,6 +47,7 @@ int run_wire_tests();
 int run_cache_tests();
 int run_net_proxy_tests();
 int run_proxy_load_tests();
+int run_siem_tests();
 int run_canary_tests();
 int run_tx_tests();
 int run_ledger_tests();
@@ -126,6 +127,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "proxy_load") {
     g_failures += run_proxy_load_tests();
+  }
+  if (filter.empty() || filter == "siem") {
+    g_failures += run_siem_tests();
   }
   if (filter.empty() || filter == "canary") {
     g_failures += run_canary_tests();
