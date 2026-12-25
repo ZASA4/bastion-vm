@@ -53,6 +53,9 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/ledger/encrypted_wal.cpp \
   core/budget/circuit_breaker.cpp \
   core/budget/idempotency_cache.cpp \
+  core/net/event_loop.cpp \
+  core/net/http_proxy.cpp \
+  core/net/reactor_pool.cpp \
   core/firewall/anomaly_guard.cpp \
   core/vm/shadow_replay.cpp \
   core/src/license_engine.cpp \
@@ -80,6 +83,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_sandbox_kernel.cpp \
   core/tests/test_wire.cpp \
   core/tests/test_cache.cpp \
+  core/tests/test_net_proxy.cpp \
   core/tests/test_budget.cpp \
   core/tests/test_anomaly.cpp \
   core/tests/test_shadow.cpp \
@@ -111,7 +115,7 @@ $(CLI_BIN): core/cli/bastion_main.cpp $(REL_LIB) | $(BUILD_DIR)
 $(ZERO_MALLOC_TEST): core/tests/test_zero_malloc.cpp $(REL_LIB) | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS_BASE) -O3 core/tests/test_zero_malloc.cpp -L$(BUILD_DIR) -lbastion_vm -Wl,-rpath,@loader_path -Wl,-rpath,'$$ORIGIN' -o $@
 
-HDRS := $(wildcard core/include/*.h) $(wildcard core/crypto/*.hpp) $(wildcard core/pii/*.hpp) $(wildcard core/ledger/*.hpp) $(wildcard core/tests/*.hpp) $(wildcard core/bench/*.hpp)
+HDRS := $(wildcard core/include/*.h) $(wildcard core/crypto/*.hpp) $(wildcard core/pii/*.hpp) $(wildcard core/ledger/*.hpp) $(wildcard core/net/*.hpp) $(wildcard core/tests/*.hpp) $(wildcard core/bench/*.hpp)
 
 $(REL_LIB): $(LIB_SRCS) $(HDRS) | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS_BASE) -O3 -fPIC $(SHLIB_FLAGS) $(LIB_SRCS) -o $@
