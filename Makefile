@@ -39,6 +39,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/vm/temporal_ltl.cpp \
   core/vm/policy_hierarchy.cpp \
   core/vm/canary_rollout.cpp \
+  core/vm/smt_polytope.cpp \
   core/ifc/taint_engine.cpp \
   core/firewall/injection_guard.cpp \
   core/firewall/schema_linear_guard.cpp \
@@ -74,6 +75,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_post.cpp \
   core/tests/test_cluster.cpp \
   core/tests/test_rollout.cpp \
+  core/tests/test_smt_prover.cpp \
   core/tests/test_vm.cpp \
   core/tests/test_bundle.cpp \
   core/tests/test_prover.cpp \
