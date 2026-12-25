@@ -55,6 +55,12 @@ BVM_API const char* bvm_status_str(int32_t status) {
     case BVM_ERR_ANOMALY: return "ANOMALY";
     case BVM_ERR_LICENSE: return "LICENSE";
     case BVM_ERR_INTERNAL: return "INTERNAL";
+    case BVM_ERR_SEALED: return "SEALED";
+    case BVM_ERR_REVOKED: return "REVOKED";
+    case BVM_ERR_TEMPORAL: return "TEMPORAL";
+    case BVM_ERR_SCHEMA: return "SCHEMA";
+    case BVM_ERR_SSRF: return "SSRF";
+    case BVM_ERR_REPLAY_CONFLICT: return "REPLAY_CONFLICT";
     default: return "UNKNOWN";
   }
 }

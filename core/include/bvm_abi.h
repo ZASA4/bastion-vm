@@ -49,7 +49,13 @@ typedef enum bvm_status {
   BVM_ERR_LOOP_DETECTED = -24,
   BVM_ERR_ANOMALY = -25,
   BVM_ERR_LICENSE = -26,
-  BVM_ERR_INTERNAL = -27
+  BVM_ERR_INTERNAL = -27,
+  BVM_ERR_SEALED = -28,
+  BVM_ERR_REVOKED = -29,
+  BVM_ERR_TEMPORAL = -30,
+  BVM_ERR_SCHEMA = -31,
+  BVM_ERR_SSRF = -32,
+  BVM_ERR_REPLAY_CONFLICT = -33
 } bvm_status_t;
 
 enum bvm_platform_cap_flags {
