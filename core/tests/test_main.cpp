@@ -37,6 +37,7 @@ int run_quorum_tests();
 int run_vault_tests();
 int run_stream_vault_tests();
 int run_kms_tests();
+int run_wal_tests();
 int run_canary_tests();
 int run_tx_tests();
 int run_ledger_tests();
@@ -86,6 +87,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "kms") {
     g_failures += run_kms_tests();
+  }
+  if (filter.empty() || filter == "wal") {
+    g_failures += run_wal_tests();
   }
   if (filter.empty() || filter == "canary") {
     g_failures += run_canary_tests();
