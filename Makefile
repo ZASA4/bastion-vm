@@ -79,7 +79,7 @@ $(BUILD_DIR):
 
 release: $(REL_LIB) $(REL_TEST) $(C11_TEST) $(ZERO_MALLOC_TEST) $(CLI_BIN) $(BENCH_BIN)
 
-$(BENCH_BIN): core/bench/bench_runner.cpp $(REL_LIB) | $(BUILD_DIR)
+$(BENCH_BIN): core/bench/bench_runner.cpp core/bench/bench_json.hpp $(REL_LIB) | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS_BASE) -O3 core/bench/bench_runner.cpp -L$(BUILD_DIR) -lbastion_vm -Wl,-rpath,@loader_path -Wl,-rpath,'$$ORIGIN' -o $@
 
 $(CLI_BIN): core/cli/bastion_main.cpp $(REL_LIB) | $(BUILD_DIR)
@@ -88,7 +88,7 @@ $(CLI_BIN): core/cli/bastion_main.cpp $(REL_LIB) | $(BUILD_DIR)
 $(ZERO_MALLOC_TEST): core/tests/test_zero_malloc.cpp $(REL_LIB) | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS_BASE) -O3 core/tests/test_zero_malloc.cpp -L$(BUILD_DIR) -lbastion_vm -Wl,-rpath,@loader_path -Wl,-rpath,'$$ORIGIN' -o $@
 
-HDRS := $(wildcard core/include/*.h) $(wildcard core/crypto/*.hpp) $(wildcard core/ledger/*.hpp) $(wildcard core/tests/*.hpp)
+HDRS := $(wildcard core/include/*.h) $(wildcard core/crypto/*.hpp) $(wildcard core/ledger/*.hpp) $(wildcard core/tests/*.hpp) $(wildcard core/bench/*.hpp)
 
 $(REL_LIB): $(LIB_SRCS) $(HDRS) | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS_BASE) -O3 -fPIC $(SHLIB_FLAGS) $(LIB_SRCS) -o $@
