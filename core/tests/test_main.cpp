@@ -27,6 +27,7 @@ static void test_core_abi() {
 }
 
 int run_crypto_tests();
+int run_vm_tests();
 
 int main(int argc, char** argv) {
   std::string filter;
@@ -38,6 +39,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "crypto") {
     g_failures += run_crypto_tests();
+  }
+  if (filter.empty() || filter == "vm") {
+    g_failures += run_vm_tests();
   }
   if (g_failures > 0) {
     std::fprintf(stderr, "test_suite FAILED (%d failures)\n", g_failures);
