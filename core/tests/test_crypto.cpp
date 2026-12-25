@@ -1,5 +1,6 @@
 #include "bvm_crypto.h"
 
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -136,6 +137,66 @@ int run_crypto_tests() {
   test_hashes(fails);
   test_aead_rfc8439(fails);
   test_ed25519_rfc8032(fails);
+  // RFC 7748 Section 6.1 X25519 ECDH vectors
+  auto a_sk = from_hex("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a");
+  auto b_sk = from_hex("5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb");
+  uint8_t a_pk[32]{}, b_pk[32]{}, s_ab[32]{}, s_ba[32]{};
+  check_c(bvm_x25519_pubkey(a_sk.data(), a_pk) == BVM_OK, "x25519 alice pub", fails);
+  check_c(eq_hex(a_pk, 32, "8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a"),
+          "x25519 rfc7748 alice pk", fails);
+  check_c(bvm_x25519_pubkey(b_sk.data(), b_pk) == BVM_OK, "x25519 bob pub", fails);
+  check_c(eq_hex(b_pk, 32, "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f"),
+          "x25519 rfc7748 bob pk", fails);
+  check_c(bvm_x25519_scalarmult(a_sk.data(), b_pk, s_ab) == BVM_OK, "x25519 ab", fails);
+  check_c(bvm_x25519_scalarmult(b_sk.data(), a_pk, s_ba) == BVM_OK, "x25519 ba", fails);
+  check_c(eq_hex(s_ab, 32, "4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742"),
+          "x25519 rfc7748 shared secret", fails);
+  check_c(bvm_ct_equal(s_ab, s_ba, 32) == 1, "x25519 dh symmetry", fails);
+  uint8_t low_order[32]{};
+  check_c(bvm_x25519_scalarmult(a_sk.data(), low_order, s_ab) == BVM_ERR_CRYPTO_FAIL,
+          "x25519 low-order zero reject", fails);
+
+  // Batch Ed25519 K=16 verification + tamper/torsion rejection
+  constexpr size_t K = 16;
+  uint8_t b_pks[K][32]{}, b_sigs[K][64]{};
+  std::vector<std::string> b_msgs(K);
+  const uint8_t* msg_ptrs[K]{};
+  size_t msg_lens[K]{};
+  const uint8_t* pk_ptrs[K]{};
+  const uint8_t* sig_ptrs[K]{};
+  for (size_t i = 0; i < K; ++i) {
+    uint8_t sd[32]{}; sd[0] = static_cast<uint8_t>(i + 10);
+    uint8_t sk_i[64]{};
+    bvm_ed25519_keypair(sd, b_pks[i], sk_i);
+    b_msgs[i] = "receipt-msg-" + std::to_string(i);
+    bvm_ed25519_sign(reinterpret_cast<const uint8_t*>(b_msgs[i].data()), b_msgs[i].size(), sk_i, b_sigs[i]);
+    msg_ptrs[i] = reinterpret_cast<const uint8_t*>(b_msgs[i].data());
+    msg_lens[i] = b_msgs[i].size();
+    pk_ptrs[i] = b_pks[i];
+    sig_ptrs[i] = b_sigs[i];
+  }
+  check_c(bvm_ed25519_verify_batch(msg_ptrs, msg_lens, pk_ptrs, sig_ptrs, K) == BVM_OK,
+          "ed25519 batch16 valid", fails);
+  for (size_t i = 0; i < K; ++i) {
+    uint8_t bad_sig[64]{};
+    std::memcpy(bad_sig, b_sigs[i], 64);
+    bad_sig[i % 64] ^= 0x04u;
+    const uint8_t* orig = sig_ptrs[i];
+    sig_ptrs[i] = bad_sig;
+    check_c(bvm_ed25519_verify_batch(msg_ptrs, msg_lens, pk_ptrs, sig_ptrs, K) == BVM_ERR_AUTH_FAIL,
+            "ed25519 batch16 tamper reject", fails);
+    sig_ptrs[i] = orig;
+  }
+  // ChaCha20 large multi-block (NEON 4-block + tail) round-trip
+  std::vector<uint8_t> big_pt(4099, 0x3c), big_ct(4099), big_dec(4099);
+  for (size_t i = 0; i < big_pt.size(); ++i) big_pt[i] = static_cast<uint8_t>(i * 31u + 7u);
+  uint8_t bk[32]{}, bn[12]{}, bt[16]{}; bk[0] = 9; bn[0] = 3;
+  check_c(bvm_aead_encrypt(bk, bn, nullptr, 0, big_pt.data(), big_pt.size(), big_ct.data(), bt) == BVM_OK,
+          "aead neon big enc", fails);
+  check_c(bvm_aead_decrypt(bk, bn, nullptr, 0, big_ct.data(), big_ct.size(), bt, big_dec.data()) == BVM_OK,
+          "aead neon big dec", fails);
+  check_c(big_dec == big_pt, "aead neon big match", fails);
+
   uint8_t rnd[32]{};
   check_c(bvm_random_bytes(rnd, 32) == BVM_OK, "random_bytes ok", fails);
   bvm_secure_zero(rnd, 32);

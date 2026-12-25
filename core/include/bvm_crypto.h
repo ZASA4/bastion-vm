@@ -45,6 +45,17 @@ BVM_API int32_t bvm_ed25519_sign(const uint8_t* msg, size_t msg_len,
 BVM_API int32_t bvm_ed25519_verify(const uint8_t* msg, size_t msg_len,
                                    const uint8_t pk[32], const uint8_t sig[64]);
 
+BVM_API int32_t bvm_ed25519_verify_batch(const uint8_t* const* msgs,
+                                         const size_t* msg_lens,
+                                         const uint8_t* const* pks,
+                                         const uint8_t* const* sigs,
+                                         size_t count);
+
+BVM_API int32_t bvm_x25519_scalarmult(const uint8_t scalar[32],
+                                      const uint8_t u[32], uint8_t out[32]);
+
+BVM_API int32_t bvm_x25519_pubkey(const uint8_t scalar[32], uint8_t pk[32]);
+
 BVM_API int32_t bvm_random_bytes(uint8_t* out, size_t len);
 
 #ifdef __cplusplus

@@ -25,6 +25,8 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/crypto/sha_hash.cpp \
   core/crypto/chacha20_poly1305.cpp \
   core/crypto/ed25519.cpp \
+  core/crypto/ed25519_batch.cpp \
+  core/crypto/x25519.cpp \
   core/vm/policy_compiler.cpp \
   core/vm/register_vm.cpp \
   core/vm/policy_bundle.cpp \
