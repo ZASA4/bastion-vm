@@ -84,6 +84,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_wire.cpp \
   core/tests/test_cache.cpp \
   core/tests/test_net_proxy.cpp \
+  core/tests/test_proxy_load.cpp \
   core/tests/test_budget.cpp \
   core/tests/test_anomaly.cpp \
   core/tests/test_shadow.cpp \
