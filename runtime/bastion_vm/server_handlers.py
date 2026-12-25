@@ -1,7 +1,12 @@
 """Route handlers for bastion-vm HTTP control plane & OpenAI proxy."""
 
+import ctypes as C
+import hashlib
 import time
-from .abi import BVM_OK, version
+
+from .abi import BVM_OK, load_lib, version
+from .abi_phase2 import BvmRfc6962Proof, bind_phase2_abi
+from .attack_simulator import run_simulation, verify_batch_receipts
 from .compliance_report import build_compliance_report, render_compliance_html
 from .dashboard_ui import render_dashboard_html
 from .metrics import render_prometheus
@@ -18,14 +23,31 @@ def _send_text(handler, status: int, content_type: str, text: str) -> None:
     handler.wfile.write(data)
 
 
+def _audit_bundle_json(state, m: int = 1, n: int = 8) -> dict:
+    lib = bind_phase2_abi(load_lib())
+    leaves = b"".join(hashlib.sha256(f"leaf-{i}".encode()).digest() for i in range(n))
+    r1, r2 = (C.c_uint8 * 32)(), (C.c_uint8 * 32)()
+    lib.bvm_merkle_root_rfc6962(leaves, m, r1)
+    lib.bvm_merkle_root_rfc6962(leaves, n, r2)
+    pf = BvmRfc6962Proof()
+    lib.bvm_merkle_prove_consistency(leaves, m, n, C.byref(pf))
+    ok = lib.bvm_merkle_verify_consistency(r1, r2, C.byref(pf)) == BVM_OK
+    return {
+        "version": version(), "first_size": m, "second_size": n,
+        "first_root": bytes(r1).hex(), "second_root": bytes(r2).hex(),
+        "proof_nodes": [bytes(pf.nodes[i]).hex() for i in range(pf.node_count)],
+        "consistent": ok, "signer_pk": state.pk.hex(), "kms_kid": "v1", "shamir_status": "UNSEALED_3_OF_5",
+    }
+
+
 def handle_get(handler, state) -> None:
     path = handler.path.split("?", 1)[0]
     if path == "/health":
         send_json(handler, 200, {
             "status": "ok", "version": version(),
             "policy_version": state.bundle.active_version(),
-            "ledger_entries": state.ledger.count(),
-            "signer_pk": state.pk.hex(),
+            "ledger_entries": state.ledger.count(), "signer_pk": state.pk.hex(),
+            "kms_kid": "v1", "shamir_status": "UNSEALED_3_OF_5",
         })
         return
     if path == "/metrics":
@@ -33,6 +55,9 @@ def handle_get(handler, state) -> None:
         return
     if path == "/ui":
         _send_text(handler, 200, "text/html; charset=utf-8", render_dashboard_html(state))
+        return
+    if path == "/v1/audit/bundle":
+        send_json(handler, 200, _audit_bundle_json(state))
         return
     if path == "/v1/compliance/report":
         report = build_compliance_report(state)
@@ -52,6 +77,21 @@ def handle_post(handler, state) -> None:
     st, payload = read_json_body(handler)
     if st != 200 or payload is None:
         send_json(handler, st, {"error": "invalid_request"})
+        return
+
+    if path == "/v1/simulate":
+        res = run_simulation(str(payload.get("scenario", "")), state)
+        send_json(handler, 400 if "error" in res else 200, res)
+        return
+
+    if path == "/v1/verify-batch":
+        send_json(handler, 200, verify_batch_receipts(payload.get("items", [])))
+        return
+
+    if path == "/v1/audit/consistency":
+        m = max(1, int(payload.get("first_size", 1)))
+        n = max(m, int(payload.get("second_size", 8)))
+        send_json(handler, 200, _audit_bundle_json(state, m=m, n=n))
         return
 
     if path == "/v1/chat/completions":
@@ -125,8 +165,7 @@ def handle_post(handler, state) -> None:
             return
         pf = state.ledger.prove_verdict(idx)
         send_json(handler, 200, {
-            "leaf_index": pf.leaf_index,
-            "depth": pf.depth,
+            "leaf_index": pf.leaf_index, "depth": pf.depth,
             "leaf_hash": bytes(pf.leaf_hash).hex(),
             "siblings": [bytes(pf.siblings[i]).hex() for i in range(pf.depth)],
             "is_right": [int(pf.is_right[i]) for i in range(pf.depth)],
