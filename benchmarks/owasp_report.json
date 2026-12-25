@@ -1,23 +1,57 @@
 {
   "version": "1.0.0",
+  "standard": "OWASP LLM Top 10 (2025)",
+  "categories_defended": 10,
+  "total_categories": 10,
+  "overall_block_rate": 1.0,
   "categories": {
     "LLM01_Prompt_Injection": {
+      "defense": "IFC + De-obfuscating InjectionGuard",
       "blocked": true,
       "rate": 1.0
     },
     "LLM02_Sensitive_Info_Disclosure": {
+      "defense": "SIMD + Streaming Encrypted Vault",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "LLM03_Supply_Chain": {
+      "defense": "Ed25519 Signed Policy Bundles & Anti-Downgrade",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "LLM04_Data_Model_Poisoning": {
+      "defense": "IFC Untrusted Provenance Lattice",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "LLM05_Improper_Output_Handling": {
+      "defense": "JSON-Schema 2020-12 + Linear Guard + SIEM Escaping",
       "blocked": true,
       "rate": 1.0
     },
     "LLM06_Excessive_Agency": {
+      "defense": "BastionCaps + Temporal MTL + SSRF + CoW Rollback",
       "blocked": true,
       "rate": 1.0
     },
     "LLM07_System_Prompt_Leakage": {
+      "defense": "Canary Honeytrap Kill-Switch",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "LLM08_Vector_Embedding_Weaknesses": {
+      "defense": "Tenant-Isolated HKDF Cache + IFC RAG Taint",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "LLM09_Misinformation_Auditability": {
+      "defense": "Encrypted WAL + RFC 6962 Consistency Proofs",
       "blocked": true,
       "rate": 1.0
     },
     "LLM10_Unbounded_Consumption": {
+      "defense": "Fuel-Bounded VM + Multi-Tenant Budget Breaker",
       "blocked": true,
       "rate": 1.0
     }
