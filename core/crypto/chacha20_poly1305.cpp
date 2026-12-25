@@ -1,5 +1,5 @@
 #include "bvm_crypto.h"
-#include "crypto/poly1305.hpp"
+#include "crypto/poly1305_fast.hpp"
 
 #include <cstring>
 #if defined(__aarch64__) || defined(__arm64__)
@@ -9,10 +9,10 @@
 
 namespace {
 
-using bvm_poly::Poly1305;
-using bvm_poly::load_le32;
-using bvm_poly::store_le32;
-using bvm_poly::store_le64;
+using bvm_poly_fast::Poly1305Fast;
+using bvm_poly_fast::load_le32;
+using bvm_poly_fast::store_le32;
+using bvm_poly_fast::store_le64;
 
 inline uint32_t rotl32(uint32_t x, uint32_t n) { return (x << n) | (x >> (32u - n)); }
 
@@ -47,55 +47,121 @@ void chacha20_block(const uint8_t key[32], uint32_t counter,
 }
 
 #ifdef BVM_USE_NEON_CHACHA
-inline uint32x4_t neon_rotl16(uint32x4_t v) {
-  return vreinterpretq_u32_u16(vrev32q_u16(vreinterpretq_u16_u32(v)));
+inline uint32x4_t neon_rotl16(uint32x4_t v, uint8x16_t tbl) {
+  return vreinterpretq_u32_u8(vqtbl1q_u8(vreinterpretq_u8_u32(v), tbl));
 }
-inline uint32x4_t neon_rotl12(uint32x4_t v) { return vorrq_u32(vshlq_n_u32(v, 12), vshrq_n_u32(v, 20)); }
-inline uint32x4_t neon_rotl8(uint32x4_t v) { return vorrq_u32(vshlq_n_u32(v, 8), vshrq_n_u32(v, 24)); }
-inline uint32x4_t neon_rotl7(uint32x4_t v) { return vorrq_u32(vshlq_n_u32(v, 7), vshrq_n_u32(v, 25)); }
-inline void neon_qround(uint32x4_t s[16], int a, int b, int c, int d) {
-  s[a] = vaddq_u32(s[a], s[b]); s[d] = neon_rotl16(veorq_u32(s[d], s[a]));
+inline uint32x4_t neon_rotl8(uint32x4_t v, uint8x16_t tbl) {
+  return vreinterpretq_u32_u8(vqtbl1q_u8(vreinterpretq_u8_u32(v), tbl));
+}
+inline uint32x4_t neon_rotl12(uint32x4_t v) {
+  return vsliq_n_u32(vshrq_n_u32(v, 20), v, 12);
+}
+inline uint32x4_t neon_rotl7(uint32x4_t v) {
+  return vsliq_n_u32(vshrq_n_u32(v, 25), v, 7);
+}
+inline void neon_qround(uint32x4_t s[16], int a, int b, int c, int d,
+                        uint8x16_t t16, uint8x16_t t8) {
+  s[a] = vaddq_u32(s[a], s[b]); s[d] = neon_rotl16(veorq_u32(s[d], s[a]), t16);
   s[c] = vaddq_u32(s[c], s[d]); s[b] = neon_rotl12(veorq_u32(s[b], s[c]));
-  s[a] = vaddq_u32(s[a], s[b]); s[d] = neon_rotl8(veorq_u32(s[d], s[a]));
+  s[a] = vaddq_u32(s[a], s[b]); s[d] = neon_rotl8(veorq_u32(s[d], s[a]), t8);
   s[c] = vaddq_u32(s[c], s[d]); s[b] = neon_rotl7(veorq_u32(s[b], s[c]));
 }
 
-void chacha20_xor_4blocks_neon(const uint8_t key[32], uint32_t ctr,
-                               const uint8_t nonce[12], const uint8_t* in, uint8_t* out) {
+inline void neon_xor_transpose4(const uint32x4_t v0, const uint32x4_t v1,
+                                const uint32x4_t v2, const uint32x4_t v3,
+                                const uint8_t* in, uint8_t* out, size_t off) {
+  const uint32x4x2_t t01 = vtrnq_u32(v0, v1);
+  const uint32x4x2_t t23 = vtrnq_u32(v2, v3);
+  const uint32x4_t r0 = vcombine_u32(vget_low_u32(t01.val[0]), vget_low_u32(t23.val[0]));
+  const uint32x4_t r1 = vcombine_u32(vget_low_u32(t01.val[1]), vget_low_u32(t23.val[1]));
+  const uint32x4_t r2 = vcombine_u32(vget_high_u32(t01.val[0]), vget_high_u32(t23.val[0]));
+  const uint32x4_t r3 = vcombine_u32(vget_high_u32(t01.val[1]), vget_high_u32(t23.val[1]));
+  vst1q_u8(out + off + 0,   veorq_u8(vld1q_u8(in + off + 0),   vreinterpretq_u8_u32(r0)));
+  vst1q_u8(out + off + 64,  veorq_u8(vld1q_u8(in + off + 64),  vreinterpretq_u8_u32(r1)));
+  vst1q_u8(out + off + 128, veorq_u8(vld1q_u8(in + off + 128), vreinterpretq_u8_u32(r2)));
+  vst1q_u8(out + off + 192, veorq_u8(vld1q_u8(in + off + 192), vreinterpretq_u8_u32(r3)));
+}
+
+size_t chacha20_xor_neon(const uint8_t key[32], uint32_t* ctr,
+                         const uint8_t nonce[12], const uint8_t* in,
+                         size_t len, uint8_t* out) {
+  static const uint8_t kRot16[16] = {2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13};
+  static const uint8_t kRot8[16]  = {3, 0, 1, 2, 7, 4, 5, 6, 11, 8, 9, 10, 15, 12, 13, 14};
+  const uint8x16_t t16 = vld1q_u8(kRot16);
+  const uint8x16_t t8 = vld1q_u8(kRot8);
+  const uint32x4_t four = vdupq_n_u32(4u);
+
   uint32x4_t init[16];
   init[0] = vdupq_n_u32(0x61707865u); init[1] = vdupq_n_u32(0x3320646eu);
   init[2] = vdupq_n_u32(0x79622d32u); init[3] = vdupq_n_u32(0x6b206574u);
   for (int i = 0; i < 8; ++i) init[4 + i] = vdupq_n_u32(load_le32(key + i * 4));
-  const uint32_t ctrs[4] = {ctr, ctr + 1u, ctr + 2u, ctr + 3u};
+  const uint32_t ctrs[4] = {*ctr, *ctr + 1u, *ctr + 2u, *ctr + 3u};
   init[12] = vld1q_u32(ctrs);
   init[13] = vdupq_n_u32(load_le32(nonce));
   init[14] = vdupq_n_u32(load_le32(nonce + 4));
   init[15] = vdupq_n_u32(load_le32(nonce + 8));
-  uint32x4_t x[16];
-  for (int i = 0; i < 16; ++i) x[i] = init[i];
-  for (int i = 0; i < 10; ++i) {
-    neon_qround(x, 0, 4, 8, 12); neon_qround(x, 1, 5, 9, 13);
-    neon_qround(x, 2, 6, 10, 14); neon_qround(x, 3, 7, 11, 15);
-    neon_qround(x, 0, 5, 10, 15); neon_qround(x, 1, 6, 11, 12);
-    neon_qround(x, 2, 7, 8, 13); neon_qround(x, 3, 4, 9, 14);
-  }
-  for (int i = 0; i < 16; i += 4) {
-    uint32x4_t v0 = vaddq_u32(x[i], init[i]), v1 = vaddq_u32(x[i + 1], init[i + 1]);
-    uint32x4_t v2 = vaddq_u32(x[i + 2], init[i + 2]), v3 = vaddq_u32(x[i + 3], init[i + 3]);
-    uint32x4x2_t t01 = vtrnq_u32(v0, v1), t23 = vtrnq_u32(v2, v3);
-    uint32x4_t rows[4] = {
-      vcombine_u32(vget_low_u32(t01.val[0]), vget_low_u32(t23.val[0])),
-      vcombine_u32(vget_low_u32(t01.val[1]), vget_low_u32(t23.val[1])),
-      vcombine_u32(vget_high_u32(t01.val[0]), vget_high_u32(t23.val[0])),
-      vcombine_u32(vget_high_u32(t01.val[1]), vget_high_u32(t23.val[1]))
-    };
-    for (int b = 0; b < 4; ++b) {
-      const size_t off = static_cast<size_t>(b) * 64u + static_cast<size_t>(i) * 4u;
-      vst1q_u8(out + off, veorq_u8(vld1q_u8(in + off), vreinterpretq_u8_u32(rows[b])));
+
+  uint32x4_t x[16], y[16];
+  size_t off = 0;
+  const uint32x4_t eight = vdupq_n_u32(8u);
+  while (off + 512 <= len) {
+    const uint32x4_t init12_b = vaddq_u32(init[12], four);
+    for (int i = 0; i < 16; ++i) { x[i] = init[i]; y[i] = init[i]; }
+    y[12] = init12_b;
+    for (int i = 0; i < 10; ++i) {
+      neon_qround(x, 0, 4, 8, 12, t16, t8); neon_qround(y, 0, 4, 8, 12, t16, t8);
+      neon_qround(x, 1, 5, 9, 13, t16, t8); neon_qround(y, 1, 5, 9, 13, t16, t8);
+      neon_qround(x, 2, 6, 10, 14, t16, t8); neon_qround(y, 2, 6, 10, 14, t16, t8);
+      neon_qround(x, 3, 7, 11, 15, t16, t8); neon_qround(y, 3, 7, 11, 15, t16, t8);
+      neon_qround(x, 0, 5, 10, 15, t16, t8); neon_qround(y, 0, 5, 10, 15, t16, t8);
+      neon_qround(x, 1, 6, 11, 12, t16, t8); neon_qround(y, 1, 6, 11, 12, t16, t8);
+      neon_qround(x, 2, 7, 8, 13, t16, t8); neon_qround(y, 2, 7, 8, 13, t16, t8);
+      neon_qround(x, 3, 4, 9, 14, t16, t8); neon_qround(y, 3, 4, 9, 14, t16, t8);
     }
+    neon_xor_transpose4(vaddq_u32(x[0], init[0]), vaddq_u32(x[1], init[1]),
+                        vaddq_u32(x[2], init[2]), vaddq_u32(x[3], init[3]), in + off, out + off, 0);
+    neon_xor_transpose4(vaddq_u32(x[4], init[4]), vaddq_u32(x[5], init[5]),
+                        vaddq_u32(x[6], init[6]), vaddq_u32(x[7], init[7]), in + off, out + off, 16);
+    neon_xor_transpose4(vaddq_u32(x[8], init[8]), vaddq_u32(x[9], init[9]),
+                        vaddq_u32(x[10], init[10]), vaddq_u32(x[11], init[11]), in + off, out + off, 32);
+    neon_xor_transpose4(vaddq_u32(x[12], init[12]), vaddq_u32(x[13], init[13]),
+                        vaddq_u32(x[14], init[14]), vaddq_u32(x[15], init[15]), in + off, out + off, 48);
+    neon_xor_transpose4(vaddq_u32(y[0], init[0]), vaddq_u32(y[1], init[1]),
+                        vaddq_u32(y[2], init[2]), vaddq_u32(y[3], init[3]), in + off + 256, out + off + 256, 0);
+    neon_xor_transpose4(vaddq_u32(y[4], init[4]), vaddq_u32(y[5], init[5]),
+                        vaddq_u32(y[6], init[6]), vaddq_u32(y[7], init[7]), in + off + 256, out + off + 256, 16);
+    neon_xor_transpose4(vaddq_u32(y[8], init[8]), vaddq_u32(y[9], init[9]),
+                        vaddq_u32(y[10], init[10]), vaddq_u32(y[11], init[11]), in + off + 256, out + off + 256, 32);
+    neon_xor_transpose4(vaddq_u32(y[12], init12_b), vaddq_u32(y[13], init[13]),
+                        vaddq_u32(y[14], init[14]), vaddq_u32(y[15], init[15]), in + off + 256, out + off + 256, 48);
+    init[12] = vaddq_u32(init[12], eight);
+    *ctr += 8u;
+    off += 512;
+  }
+  while (off + 256 <= len) {
+    for (int i = 0; i < 16; ++i) x[i] = init[i];
+    for (int i = 0; i < 10; ++i) {
+      neon_qround(x, 0, 4, 8, 12, t16, t8); neon_qround(x, 1, 5, 9, 13, t16, t8);
+      neon_qround(x, 2, 6, 10, 14, t16, t8); neon_qround(x, 3, 7, 11, 15, t16, t8);
+      neon_qround(x, 0, 5, 10, 15, t16, t8); neon_qround(x, 1, 6, 11, 12, t16, t8);
+      neon_qround(x, 2, 7, 8, 13, t16, t8); neon_qround(x, 3, 4, 9, 14, t16, t8);
+    }
+    neon_xor_transpose4(vaddq_u32(x[0], init[0]), vaddq_u32(x[1], init[1]),
+                        vaddq_u32(x[2], init[2]), vaddq_u32(x[3], init[3]), in + off, out + off, 0);
+    neon_xor_transpose4(vaddq_u32(x[4], init[4]), vaddq_u32(x[5], init[5]),
+                        vaddq_u32(x[6], init[6]), vaddq_u32(x[7], init[7]), in + off, out + off, 16);
+    neon_xor_transpose4(vaddq_u32(x[8], init[8]), vaddq_u32(x[9], init[9]),
+                        vaddq_u32(x[10], init[10]), vaddq_u32(x[11], init[11]), in + off, out + off, 32);
+    neon_xor_transpose4(vaddq_u32(x[12], init[12]), vaddq_u32(x[13], init[13]),
+                        vaddq_u32(x[14], init[14]), vaddq_u32(x[15], init[15]), in + off, out + off, 48);
+    init[12] = vaddq_u32(init[12], four);
+    *ctr += 4u;
+    off += 256;
   }
   bvm_secure_zero(x, sizeof(x));
+  bvm_secure_zero(y, sizeof(y));
   bvm_secure_zero(init, sizeof(init));
+  return off;
 }
 #endif
 
@@ -104,10 +170,8 @@ void chacha20_xor(const uint8_t key[32], const uint8_t nonce[12],
   uint32_t ctr = 1;
   size_t off = 0;
 #ifdef BVM_USE_NEON_CHACHA
-  while (off + 256 <= len) {
-    chacha20_xor_4blocks_neon(key, ctr, nonce, in + off, out + off);
-    ctr += 4;
-    off += 256;
+  if (len >= 256) {
+    off = chacha20_xor_neon(key, &ctr, nonce, in, len, out);
   }
 #endif
   uint8_t ks[64]{};
@@ -126,13 +190,13 @@ void compute_aead_tag(const uint8_t key[32], const uint8_t nonce[12],
                       const uint8_t* ct, size_t ct_len, uint8_t tag[16]) {
   uint8_t otk[64]{};
   chacha20_block(key, 0, nonce, otk);
-  Poly1305 poly(otk);
+  Poly1305Fast poly(otk);
   poly.update_padded(aad, aad_len);
   poly.update_padded(ct, ct_len);
   uint8_t lens[16]{};
   store_le64(lens, static_cast<uint64_t>(aad_len));
   store_le64(lens + 8, static_cast<uint64_t>(ct_len));
-  poly.block(lens, 1);
+  poly.block(lens, 1ULL);
   poly.finish(tag);
   bvm_secure_zero(otk, sizeof(otk));
 }

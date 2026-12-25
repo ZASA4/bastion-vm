@@ -1,4 +1,5 @@
 #include "bvm_crypto.h"
+#include "crypto/poly1305.hpp"
 
 #include <chrono>
 #include <cstdio>
@@ -187,15 +188,61 @@ int run_crypto_tests() {
             "ed25519 batch16 tamper reject", fails);
     sig_ptrs[i] = orig;
   }
-  // ChaCha20 large multi-block (NEON 4-block + tail) round-trip
-  std::vector<uint8_t> big_pt(4099, 0x3c), big_ct(4099), big_dec(4099);
-  for (size_t i = 0; i < big_pt.size(); ++i) big_pt[i] = static_cast<uint8_t>(i * 31u + 7u);
-  uint8_t bk[32]{}, bn[12]{}, bt[16]{}; bk[0] = 9; bn[0] = 3;
-  check_c(bvm_aead_encrypt(bk, bn, nullptr, 0, big_pt.data(), big_pt.size(), big_ct.data(), bt) == BVM_OK,
-          "aead neon big enc", fails);
-  check_c(bvm_aead_decrypt(bk, bn, nullptr, 0, big_ct.data(), big_ct.size(), bt, big_dec.data()) == BVM_OK,
-          "aead neon big dec", fails);
-  check_c(big_dec == big_pt, "aead neon big match", fails);
+  // ChaCha20-Poly1305 NEON/Radix-44 vs portable scalar parity across unaligned lengths
+  auto ref_rotl = [](uint32_t x, uint32_t n) { return (x << n) | (x >> (32u - n)); };
+  auto ref_qr = [&](uint32_t s[16], int a, int b, int c, int d) {
+    s[a] += s[b]; s[d] ^= s[a]; s[d] = ref_rotl(s[d], 16);
+    s[c] += s[d]; s[b] ^= s[c]; s[b] = ref_rotl(s[b], 12);
+    s[a] += s[b]; s[d] ^= s[a]; s[d] = ref_rotl(s[d], 8);
+    s[c] += s[d]; s[b] ^= s[c]; s[b] = ref_rotl(s[b], 7);
+  };
+  auto ref_block = [&](const uint8_t rk[32], uint32_t ctr, const uint8_t rn[12], uint8_t out[64]) {
+    uint32_t init[16]{0x61707865u, 0x3320646eu, 0x79622d32u, 0x6b206574u};
+    for (int i = 0; i < 8; ++i) init[4 + i] = bvm_poly::load_le32(rk + i * 4);
+    init[12] = ctr;
+    for (int i = 0; i < 3; ++i) init[13 + i] = bvm_poly::load_le32(rn + i * 4);
+    uint32_t x[16]{};
+    std::memcpy(x, init, sizeof(x));
+    for (int i = 0; i < 10; ++i) {
+      ref_qr(x, 0, 4, 8, 12); ref_qr(x, 1, 5, 9, 13); ref_qr(x, 2, 6, 10, 14); ref_qr(x, 3, 7, 11, 15);
+      ref_qr(x, 0, 5, 10, 15); ref_qr(x, 1, 6, 11, 12); ref_qr(x, 2, 7, 8, 13); ref_qr(x, 3, 4, 9, 14);
+    }
+    for (int i = 0; i < 16; ++i) bvm_poly::store_le32(out + i * 4, x[i] + init[i]);
+  };
+  const size_t lens[] = {0, 1, 15, 63, 64, 65, 255, 256, 257, 4096, 65536};
+  uint8_t bk[32]{}, bn[12]{};
+  for (int i = 0; i < 32; ++i) bk[i] = static_cast<uint8_t>(i * 7u + 3u);
+  for (int i = 0; i < 12; ++i) bn[i] = static_cast<uint8_t>(i * 11u + 5u);
+  const uint8_t aad_p[13] = "bvm-aad-test";
+  for (size_t sz : lens) {
+    std::vector<uint8_t> pt(sz), ct(sz), dec(sz), ref_ct(sz);
+    for (size_t i = 0; i < sz; ++i) pt[i] = static_cast<uint8_t>(i * 31u + 7u);
+    uint8_t tag[16]{}, ref_tag[16]{}, otk[64]{}, ks[64]{}, lens_b[16]{};
+    check_c(bvm_aead_encrypt(bk, bn, aad_p, 12, pt.data(), sz, ct.data(), tag) == BVM_OK,
+            "aead neon parity enc", fails);
+    for (size_t off = 0, ctr = 1; off < sz; off += 64, ++ctr) {
+      ref_block(bk, static_cast<uint32_t>(ctr), bn, ks);
+      const size_t chunk = (sz - off < 64) ? (sz - off) : 64;
+      for (size_t j = 0; j < chunk; ++j) ref_ct[off + j] = static_cast<uint8_t>(pt[off + j] ^ ks[j]);
+    }
+    ref_block(bk, 0, bn, otk);
+    bvm_poly::Poly1305 ref_p(otk);
+    ref_p.update_padded(aad_p, 12);
+    ref_p.update_padded(ref_ct.data(), sz);
+    bvm_poly::store_le64(lens_b, 12);
+    bvm_poly::store_le64(lens_b + 8, static_cast<uint64_t>(sz));
+    ref_p.block(lens_b, 1);
+    ref_p.finish(ref_tag);
+    check_c(ct == ref_ct && std::memcmp(tag, ref_tag, 16) == 0, "aead neon vs scalar exact parity", fails);
+    check_c(bvm_aead_decrypt(bk, bn, aad_p, 12, ct.data(), sz, tag, dec.data()) == BVM_OK,
+            "aead neon parity dec", fails);
+    check_c(dec == pt, "aead neon parity match", fails);
+    uint8_t bad_tag[16]{};
+    std::memcpy(bad_tag, tag, 16);
+    bad_tag[sz % 16] ^= 0x80u;
+    check_c(bvm_aead_decrypt(bk, bn, aad_p, 12, ct.data(), sz, bad_tag, dec.data()) == BVM_ERR_AUTH_FAIL,
+            "aead tag tamper reject", fails);
+  }
 
   uint8_t rnd[32]{};
   check_c(bvm_random_bytes(rnd, 32) == BVM_OK, "random_bytes ok", fails);
