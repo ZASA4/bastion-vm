@@ -34,6 +34,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/vm/policy_bundle.cpp \
   core/vm/policy_prover.cpp \
   core/vm/temporal_ltl.cpp \
+  core/vm/policy_hierarchy.cpp \
   core/ifc/taint_engine.cpp \
   core/firewall/injection_guard.cpp \
   core/crypto/capability_tokens.cpp \
@@ -69,6 +70,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_ledger.cpp \
   core/tests/test_wal.cpp \
   core/tests/test_temporal.cpp \
+  core/tests/test_hierarchy.cpp \
   core/tests/test_budget.cpp \
   core/tests/test_anomaly.cpp \
   core/tests/test_shadow.cpp \

@@ -39,6 +39,7 @@ int run_stream_vault_tests();
 int run_kms_tests();
 int run_wal_tests();
 int run_temporal_tests();
+int run_hierarchy_tests();
 int run_canary_tests();
 int run_tx_tests();
 int run_ledger_tests();
@@ -94,6 +95,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "temporal") {
     g_failures += run_temporal_tests();
+  }
+  if (filter.empty() || filter == "hierarchy") {
+    g_failures += run_hierarchy_tests();
   }
   if (filter.empty() || filter == "canary") {
     g_failures += run_canary_tests();
