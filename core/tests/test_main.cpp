@@ -38,6 +38,7 @@ int run_vault_tests();
 int run_canary_tests();
 int run_tx_tests();
 int run_ledger_tests();
+int run_budget_tests();
 
 int main(int argc, char** argv) {
   std::string filter;
@@ -82,6 +83,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "ledger") {
     g_failures += run_ledger_tests();
+  }
+  if (filter.empty() || filter == "budget") {
+    g_failures += run_budget_tests();
   }
   if (g_failures > 0) {
     std::fprintf(stderr, "test_suite FAILED (%d failures)\n", g_failures);

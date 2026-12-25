@@ -12,6 +12,7 @@
 #include "bvm_tx.h"
 #include "bvm_sandbox.h"
 #include "bvm_ledger.h"
+#include "bvm_budget.h"
 
 #include <stdio.h>
 #include <string.h>
