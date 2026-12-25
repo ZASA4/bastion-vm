@@ -23,6 +23,8 @@ endif
 BUILD_DIR := build
 LIB_SRCS := core/src/bvm_core.cpp \
   core/crypto/sha_hash.cpp \
+  core/crypto/keccak_shake.cpp \
+  core/crypto/mlkem768.cpp \
   core/crypto/chacha20_poly1305.cpp \
   core/crypto/ed25519.cpp \
   core/crypto/ed25519_batch.cpp \
@@ -63,6 +65,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/src/hot_arena.cpp
 TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_crypto.cpp \
+  core/tests/test_pqc.cpp \
   core/tests/test_vm.cpp \
   core/tests/test_bundle.cpp \
   core/tests/test_prover.cpp \
