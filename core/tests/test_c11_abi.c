@@ -7,6 +7,7 @@
 #include "bvm_injection.h"
 #include "bvm_caps.h"
 #include "bvm_quorum.h"
+#include "bvm_vault.h"
 
 #include <stdio.h>
 #include <string.h>
