@@ -45,6 +45,7 @@ struct Metrics {
   double bvm_eval_p50_us = 0.0;
   double hierarchy_3tier_p50_us = 0.0;
   double temporal_mtl_step_p50_us = 0.0;
+  double temporal_mtl_step_ns = 0.0;
   double temporal_cross_turn_block_rate = 0.0;
   double kms_hkdf_derive_us = 0.0;
   double shamir_3of5_unseal_us = 0.0;
@@ -87,7 +88,8 @@ inline void print_json(const Metrics& m) {
     "  \"wire_parse_p50_us\": %.3f,\n"
     "  \"bvm_eval_p50_us\": %.3f,\n"
     "  \"hierarchy_3tier_p50_us\": %.3f,\n"
-    "  \"temporal_mtl_step_p50_us\": %.3f,\n"
+    "  \"temporal_mtl_step_p50_us\": %.4f,\n"
+    "  \"temporal_mtl_step_ns\": %.2f,\n"
     "  \"temporal_cross_turn_block_rate\": %.1f,\n"
     "  \"kms_hkdf_derive_us\": %.2f,\n"
     "  \"shamir_3of5_unseal_us\": %.2f,\n"
@@ -120,6 +122,7 @@ inline void print_json(const Metrics& m) {
     m.ed_sign_us, m.ed_ver_us, m.ed_batch16_per_sig_us, m.x25519_ecdh_us,
     m.proxy_p50_us, m.proxy_p99_us, m.proxy_rps, m.wire_parse_p50_us,
     m.bvm_eval_p50_us, m.hierarchy_3tier_p50_us, m.temporal_mtl_step_p50_us,
+    m.temporal_mtl_step_ns,
     m.temporal_cross_turn_block_rate, m.kms_hkdf_derive_us, m.shamir_3of5_unseal_us,
     m.kms_rotation_zero_downtime ? "true" : "false", m.wal_crash_recovery_loss_rate,
     m.merkle_consistency_verify_us, m.wal_bundle_verify_us, m.schema_linear_block_rate,

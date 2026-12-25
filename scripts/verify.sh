@@ -7,6 +7,20 @@ cd "$ROOT"
 NCPU="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
 mkdir -p build benchmarks
 
+run_timeout() {
+  local secs="$1"
+  shift
+  python3 -c 'import subprocess, sys
+secs = int(sys.argv[1])
+cmd = sys.argv[2:]
+try:
+    rc = subprocess.run(cmd, timeout=secs).returncode
+except subprocess.TimeoutExpired:
+    sys.stderr.write(f"TIMEOUT after {secs}s: {cmd}\n")
+    sys.exit(124)
+sys.exit(rc)' "$secs" "$@"
+}
+
 echo "=== G1: Micro-Cell Law (<= 300 lines) ==="
 MAX_LINES=0
 MAX_FILE=""
@@ -44,18 +58,18 @@ echo "G3 PASS"
 
 echo "=== G4: ASan + UBSan ==="
 make -j"$NCPU" san_mem
-ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/test_suite_asan
+ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 run_timeout 90 ./build/test_suite_asan
 echo "G4 PASS"
 
 echo "=== G5: TSan ==="
 make -j"$NCPU" san_thread
-TSAN_OPTIONS=halt_on_error=1 ./build/test_suite_tsan
+TSAN_OPTIONS=halt_on_error=1 run_timeout 90 ./build/test_suite_tsan
 echo "G5 PASS"
 
 echo "=== G6: Release Test Suite ==="
-./build/test_suite
+run_timeout 60 ./build/test_suite
 if [ -x ./build/test_zero_malloc ]; then
-  ./build/test_zero_malloc
+  run_timeout 60 ./build/test_zero_malloc
 fi
 echo "G6 PASS"
 
@@ -70,9 +84,9 @@ if [ -d runtime/tests ] && find runtime/tests -name 'test_*.py' | grep -q .; the
     fi
   fi
   if "$PY_BIN" -m pytest --version >/dev/null 2>&1; then
-    PYTHONPATH=runtime "$PY_BIN" -m pytest -W error -q runtime/tests
+    PYTHONPATH=runtime run_timeout 60 "$PY_BIN" -m pytest -W error -q runtime/tests
   else
-    PYTHONPATH=runtime "$PY_BIN" -W error -m unittest discover -s runtime/tests -p 'test_*.py' -v
+    PYTHONPATH=runtime run_timeout 60 "$PY_BIN" -W error -m unittest discover -s runtime/tests -p 'test_*.py' -v
   fi
 else
   echo "G7 SKIP (no runtime tests yet)"

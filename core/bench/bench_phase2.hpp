@@ -69,13 +69,23 @@ inline void bench_phase2_suite(Metrics& m, const bvm_program_t& prog,
   bvm_temporal_engine_t te; bvm_temporal_init(&te);
   bvm_temporal_add_require_between(&te, "fin_transfer", "quorum_approved", "web_fetch", 5000);
   uint32_t vio = 0;
-  std::vector<double> tl; tl.reserve(1000);
-  for (int i = 0; i < 1000; ++i) {
-    auto t0 = Clock::now(); bvm_temporal_step(&te, "read", static_cast<uint64_t>(i), &vio); tl.push_back(us_since(t0));
+  constexpr int kMtlBatch = 10000;
+  constexpr int kMtlSamples = 25;
+  std::vector<double> tl; tl.reserve(kMtlSamples);
+  volatile uint32_t mtl_sink = 0;
+  for (int s = 0; s < kMtlSamples; ++s) {
+    auto t0 = Clock::now();
+    for (int i = 0; i < kMtlBatch; ++i) {
+      bvm_temporal_step(&te, "read", static_cast<uint64_t>(s * kMtlBatch + i), &vio);
+      mtl_sink += vio;
+    }
+    tl.push_back(us_since(t0) / static_cast<double>(kMtlBatch));
   }
+  (void)mtl_sink;
   m.temporal_mtl_step_p50_us = median(tl);
-  bvm_temporal_step(&te, "web_fetch", 2000, &vio);
-  m.temporal_cross_turn_block_rate = bvm_temporal_step(&te, "fin_transfer", 2500, &vio) == BVM_ERR_TEMPORAL ? 1.0 : 0.0;
+  m.temporal_mtl_step_ns = m.temporal_mtl_step_p50_us * 1000.0;
+  bvm_temporal_step(&te, "web_fetch", 2000000, &vio);
+  m.temporal_cross_turn_block_rate = bvm_temporal_step(&te, "fin_transfer", 2000500, &vio) == BVM_ERR_TEMPORAL ? 1.0 : 0.0;
 
   const char* wmsg = "{\"model\":\"gpt-4o\",\"stream\":true,\"messages\":[{\"role\":\"user\",\"content\":\"hi\"}]}";
   const size_t wlen = std::strlen(wmsg);
