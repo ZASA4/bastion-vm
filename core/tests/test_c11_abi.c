@@ -1,6 +1,7 @@
 #include "bvm_abi.h"
 #include "bvm_crypto.h"
 #include "bvm_vm.h"
+#include "bvm_bundle.h"
 
 #include <stdio.h>
 #include <string.h>
