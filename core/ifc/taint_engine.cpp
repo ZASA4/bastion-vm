@@ -37,6 +37,9 @@ uint32_t effective_locked(const bvm_ifc_engine_t* eng, uint64_t node_id) {
     // Verified declassifier gate cuts upstream taint propagation for this node.
     return acc;
   }
+  if (eng->rev_edges.find(node_id) == eng->rev_edges.end()) {
+    return acc;
+  }
   std::unordered_set<uint64_t> visited;
   std::queue<uint64_t> q;
   visited.insert(node_id);

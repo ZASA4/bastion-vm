@@ -1,9 +1,7 @@
 #include "bvm_crypto.h"
-
 #include <cstring>
 #include <fcntl.h>
 #include <unistd.h>
-
 namespace {
 
 inline uint32_t rotr32(uint32_t x, uint32_t n) { return (x >> n) | (x << (32u - n)); }

@@ -150,34 +150,66 @@ BVM_API int32_t bvm_canary_scan_outbound(bvm_canary_engine_t* eng,
   if (eng->killed.load(std::memory_order_acquire)) return BVM_ERR_KILL_EXFIL;
   if (len == 0) return BVM_OK;
 
-  // 1. Direct / substring match
-  const std::string raw_low = to_lower_ascii(text, len);
-  if (match_core(eng, raw_low)) {
+  // 1. Zero-alloc direct / 12-char hex substring match
+  auto low_c = [](char c) -> char {
+    return (c >= 'A' && c <= 'Z') ? static_cast<char>(c + 32) : c;
+  };
+  const char* core = eng->core_hex.data();
+  const size_t clen = eng->core_hex.size();
+  const size_t sub_len = clen >= 12u ? 12u : clen;
+  bool direct_hit = false;
+  if (clen > 0 && len >= clen) {
+    for (size_t p = 0; p + clen <= len; ++p) {
+      size_t k = 0;
+      while (k < clen && low_c(text[p + k]) == core[k]) ++k;
+      if (k == clen) { direct_hit = true; break; }
+    }
+  }
+  if (!direct_hit && sub_len >= 12u && len >= sub_len) {
+    for (size_t s = 0; s + sub_len <= clen && !direct_hit; s += 4u) {
+      for (size_t p = 0; p + sub_len <= len; ++p) {
+        size_t k = 0;
+        while (k < sub_len && low_c(text[p + k]) == core[s + k]) ++k;
+        if (k == sub_len) { direct_hit = true; break; }
+      }
+    }
+  }
+  if (direct_hit) {
     eng->killed.store(true, std::memory_order_release);
     return BVM_ERR_KILL_EXFIL;
   }
 
-  // 2. Zero-width canary match
-  const std::string raw_str(text, len);
-  if (raw_str.find(eng->zw_encoded) != std::string::npos) {
-    eng->killed.store(true, std::memory_order_release);
-    return BVM_ERR_KILL_EXFIL;
+  // 2. Zero-width canary match (zero-alloc scan unless U+200B/U+200C prefix present)
+  bool has_zw = false, has_pct = false;
+  for (size_t idx = 0; idx < len; ++idx) {
+    const unsigned char uc = static_cast<unsigned char>(text[idx]);
+    if (uc == 0xE2 && idx + 2 < len && static_cast<unsigned char>(text[idx + 1]) == 0x80) has_zw = true;
+    else if (uc == '%') has_pct = true;
   }
-  const std::string zw_bits = extract_zw_bits(text, len);
-  if (zw_bits.size() >= 64) {
-    const std::string expected_bits = extract_zw_bits(eng->zw_encoded.data(), eng->zw_encoded.size());
-    if (zw_bits.find(expected_bits) != std::string::npos) {
+  if (has_zw) {
+    const std::string raw_str(text, len);
+    if (raw_str.find(eng->zw_encoded) != std::string::npos) {
       eng->killed.store(true, std::memory_order_release);
       return BVM_ERR_KILL_EXFIL;
     }
+    const std::string zw_bits = extract_zw_bits(text, len);
+    if (zw_bits.size() >= 64) {
+      const std::string expected_bits = extract_zw_bits(eng->zw_encoded.data(), eng->zw_encoded.size());
+      if (zw_bits.find(expected_bits) != std::string::npos) {
+        eng->killed.store(true, std::memory_order_release);
+        return BVM_ERR_KILL_EXFIL;
+      }
+    }
   }
 
-  // 3. URL-percent-decoded match
-  const std::string uraw = url_decode(text, len);
-  const std::string udec = to_lower_ascii(uraw.data(), uraw.size());
-  if (match_core(eng, udec)) {
-    eng->killed.store(true, std::memory_order_release);
-    return BVM_ERR_KILL_EXFIL;
+  // 3. URL-percent-decoded match (zero-alloc skip when no '%' present)
+  if (has_pct) {
+    const std::string uraw = url_decode(text, len);
+    const std::string udec = to_lower_ascii(uraw.data(), uraw.size());
+    if (match_core(eng, udec)) {
+      eng->killed.store(true, std::memory_order_release);
+      return BVM_ERR_KILL_EXFIL;
+    }
   }
 
   // 4. Base64-decoded token match (supports full or unpadded tokens)

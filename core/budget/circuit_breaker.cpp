@@ -11,6 +11,9 @@ struct TenantState {
   bvm_budget_policy_t policy{};
   double spent_usd = 0.0;
   uint64_t spent_tokens = 0;
+  uint64_t ts_ring[1024]{};
+  size_t ts_head = 0;
+  size_t ts_count = 0;
   std::deque<uint64_t> timestamps;
   std::deque<uint64_t> recent_sigs;
   bool configured = false;
@@ -86,8 +89,19 @@ BVM_API int32_t bvm_budget_check_and_charge(bvm_budget_engine_t* eng,
   if (it == eng->tenants.end() || !it->second.configured) return BVM_ERR_NOT_FOUND;
   TenantState& st = it->second;
 
-  // 1. Sliding-window rate limit
-  if (st.policy.window_sec > 0 && st.policy.max_req_per_window > 0) {
+  // 1. Sliding-window rate limit (O(1) zero-malloc ring buffer for <= 1024 req/window)
+  const bool use_ring = (st.policy.window_sec > 0 && st.policy.max_req_per_window > 0 &&
+                         st.policy.max_req_per_window <= 1024u);
+  if (use_ring) {
+    while (st.ts_count > 0 &&
+           now_sec >= st.ts_ring[st.ts_head] + st.policy.window_sec) {
+      st.ts_head = (st.ts_head + 1u) & 1023u;
+      --st.ts_count;
+    }
+    if (st.ts_count >= st.policy.max_req_per_window) {
+      return BVM_ERR_RATE_LIMIT;
+    }
+  } else if (st.policy.window_sec > 0 && st.policy.max_req_per_window > 0) {
     while (!st.timestamps.empty() &&
            now_sec >= st.timestamps.front() + st.policy.window_sec) {
       st.timestamps.pop_front();
@@ -113,7 +127,12 @@ BVM_API int32_t bvm_budget_check_and_charge(bvm_budget_engine_t* eng,
     if (is_cyclic_loop(st.recent_sigs)) return BVM_ERR_LOOP_DETECTED;
   }
 
-  st.timestamps.push_back(now_sec);
+  if (use_ring) {
+    st.ts_ring[(st.ts_head + st.ts_count) & 1023u] = now_sec;
+    ++st.ts_count;
+  } else if (st.policy.window_sec > 0 && st.policy.max_req_per_window > 0) {
+    st.timestamps.push_back(now_sec);
+  }
   st.spent_usd += usd_cost;
   st.spent_tokens += tokens;
   return BVM_OK;

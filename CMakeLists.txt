@@ -15,6 +15,7 @@ set(BVM_LIB_SRCS
   core/crypto/sha_hash.cpp
   core/crypto/keccak_shake.cpp
   core/crypto/mlkem768.cpp
+  core/crypto/mlkem_hybrid.cpp
   core/crypto/chacha20_poly1305.cpp
   core/crypto/ed25519.cpp
   core/crypto/ed25519_batch.cpp
@@ -57,6 +58,7 @@ set(BVM_LIB_SRCS
   core/net/sse_stream_proxy.cpp
   core/net/reactor_pool.cpp
   core/net/pq_noise_tunnel.cpp
+  core/net/pq_tunnel_io.cpp
   core/net/cluster_gossip.cpp
 )
 

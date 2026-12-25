@@ -1,9 +1,7 @@
 #ifndef BVM_ED25519_FE_HPP
 #define BVM_ED25519_FE_HPP
-
 #include <cstdint>
 #include <cstring>
-
 namespace bvm_ed {
 
 using u128 = unsigned __int128;
