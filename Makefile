@@ -29,13 +29,15 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/vm/register_vm.cpp \
   core/vm/policy_bundle.cpp \
   core/vm/policy_prover.cpp \
-  core/ifc/taint_engine.cpp
+  core/ifc/taint_engine.cpp \
+  core/firewall/injection_guard.cpp
 TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_crypto.cpp \
   core/tests/test_vm.cpp \
   core/tests/test_bundle.cpp \
   core/tests/test_prover.cpp \
-  core/tests/test_ifc.cpp
+  core/tests/test_ifc.cpp \
+  core/tests/test_injection.cpp
 
 REL_LIB := $(BUILD_DIR)/libbastion_vm.$(LIB_EXT)
 REL_TEST := $(BUILD_DIR)/test_suite

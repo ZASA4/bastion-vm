@@ -4,6 +4,7 @@
 #include "bvm_bundle.h"
 #include "bvm_prover.h"
 #include "bvm_ifc.h"
+#include "bvm_injection.h"
 
 #include <stdio.h>
 #include <string.h>
