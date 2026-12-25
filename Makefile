@@ -65,6 +65,7 @@ TEST_SRCS := core/tests/test_main.cpp \
 REL_LIB := $(BUILD_DIR)/libbastion_vm.$(LIB_EXT)
 REL_TEST := $(BUILD_DIR)/test_suite
 ZERO_MALLOC_TEST := $(BUILD_DIR)/test_zero_malloc
+CLI_BIN := $(BUILD_DIR)/bastion-vm
 C11_TEST := $(BUILD_DIR)/test_c11_abi
 ASAN_TEST := $(BUILD_DIR)/test_suite_asan
 TSAN_TEST := $(BUILD_DIR)/test_suite_tsan
@@ -74,7 +75,10 @@ all: release
 $(BUILD_DIR):
 	@mkdir -p $(BUILD_DIR)
 
-release: $(REL_LIB) $(REL_TEST) $(C11_TEST) $(ZERO_MALLOC_TEST)
+release: $(REL_LIB) $(REL_TEST) $(C11_TEST) $(ZERO_MALLOC_TEST) $(CLI_BIN)
+
+$(CLI_BIN): core/cli/bastion_main.cpp $(REL_LIB) | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS_BASE) -O3 core/cli/bastion_main.cpp -L$(BUILD_DIR) -lbastion_vm -Wl,-rpath,@loader_path -Wl,-rpath,'$$ORIGIN' -o $@
 
 $(ZERO_MALLOC_TEST): core/tests/test_zero_malloc.cpp $(REL_LIB) | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS_BASE) -O3 core/tests/test_zero_malloc.cpp -L$(BUILD_DIR) -lbastion_vm -Wl,-rpath,@loader_path -Wl,-rpath,'$$ORIGIN' -o $@
