@@ -61,6 +61,7 @@ BVM_API const char* bvm_status_str(int32_t status) {
     case BVM_ERR_SCHEMA: return "SCHEMA";
     case BVM_ERR_SSRF: return "SSRF";
     case BVM_ERR_REPLAY_CONFLICT: return "REPLAY_CONFLICT";
+    case BVM_ERR_POST_FAILED: return "POST_FAILED";
     default: return "UNKNOWN";
   }
 }
