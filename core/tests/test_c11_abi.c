@@ -15,6 +15,8 @@
 #include "bvm_budget.h"
 #include "bvm_anomaly.h"
 #include "bvm_shadow.h"
+#include "bvm_license.h"
+#include "bvm_arena.h"
 
 #include <stdio.h>
 #include <string.h>

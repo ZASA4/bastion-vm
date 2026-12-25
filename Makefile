@@ -41,7 +41,9 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/ledger/audit_ledger.cpp \
   core/budget/circuit_breaker.cpp \
   core/firewall/anomaly_guard.cpp \
-  core/vm/shadow_replay.cpp
+  core/vm/shadow_replay.cpp \
+  core/src/license_engine.cpp \
+  core/src/hot_arena.cpp
 TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_crypto.cpp \
   core/tests/test_vm.cpp \
@@ -57,10 +59,12 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_ledger.cpp \
   core/tests/test_budget.cpp \
   core/tests/test_anomaly.cpp \
-  core/tests/test_shadow.cpp
+  core/tests/test_shadow.cpp \
+  core/tests/test_license.cpp
 
 REL_LIB := $(BUILD_DIR)/libbastion_vm.$(LIB_EXT)
 REL_TEST := $(BUILD_DIR)/test_suite
+ZERO_MALLOC_TEST := $(BUILD_DIR)/test_zero_malloc
 C11_TEST := $(BUILD_DIR)/test_c11_abi
 ASAN_TEST := $(BUILD_DIR)/test_suite_asan
 TSAN_TEST := $(BUILD_DIR)/test_suite_tsan
@@ -70,7 +74,10 @@ all: release
 $(BUILD_DIR):
 	@mkdir -p $(BUILD_DIR)
 
-release: $(REL_LIB) $(REL_TEST) $(C11_TEST)
+release: $(REL_LIB) $(REL_TEST) $(C11_TEST) $(ZERO_MALLOC_TEST)
+
+$(ZERO_MALLOC_TEST): core/tests/test_zero_malloc.cpp $(REL_LIB) | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS_BASE) -O3 core/tests/test_zero_malloc.cpp -L$(BUILD_DIR) -lbastion_vm -Wl,-rpath,@loader_path -Wl,-rpath,'$$ORIGIN' -o $@
 
 HDRS := $(wildcard core/include/*.h) $(wildcard core/crypto/*.hpp)
 
