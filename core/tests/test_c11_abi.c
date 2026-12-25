@@ -9,6 +9,8 @@
 #include "bvm_quorum.h"
 #include "bvm_vault.h"
 #include "bvm_canary.h"
+#include "bvm_tx.h"
+#include "bvm_sandbox.h"
 
 #include <stdio.h>
 #include <string.h>
