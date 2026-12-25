@@ -50,6 +50,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/pii/pii_scanner.cpp \
   core/pii/encrypted_vault.cpp \
   core/pii/stream_vault.cpp \
+  core/pii/dlp_classifier.cpp \
   core/firewall/canary_killswitch.cpp \
   core/tx/cow_transaction.cpp \
   core/tx/subprocess_sandbox.cpp \
@@ -101,6 +102,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_net_proxy.cpp \
   core/tests/test_proxy_load.cpp \
   core/tests/test_sse_keepalive.cpp \
+  core/tests/test_dlp.cpp \
   core/tests/test_siem.cpp \
   core/tests/test_budget.cpp \
   core/tests/test_anomaly.cpp \

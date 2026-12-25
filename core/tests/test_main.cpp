@@ -54,6 +54,7 @@ int run_cache_tests();
 int run_net_proxy_tests();
 int run_proxy_load_tests();
 int run_sse_keepalive_tests();
+int run_dlp_tests();
 int run_siem_tests();
 int run_canary_tests();
 int run_tx_tests();
@@ -155,6 +156,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "sse_ka") {
     g_failures += run_sse_keepalive_tests();
+  }
+  if (filter.empty() || filter == "dlp") {
+    g_failures += run_dlp_tests();
   }
   if (filter.empty() || filter == "siem") {
     g_failures += run_siem_tests();
