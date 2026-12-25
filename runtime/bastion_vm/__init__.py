@@ -13,6 +13,7 @@ from .enterprise import BatchEd25519, EncryptedWAL, IdempotencyCache, KMSKeyring
 from .governance import CapabilityTokens, LicenseEngine, QuorumMultisig, ShadowReplay
 from .guardrails import PolicyHierarchy, SchemaLinearGuard, SSRFEgressGuard, TemporalMTL, WireParser
 from .ops import AuditLedger, CircuitBreaker, CoWTransaction, SubprocessSandbox
+from .sovereign import CanaryRollout, ClusterCRDT, DLPClassifier, PQC, SMTPolytopeProver, StartupPOST
 from .security import (
     AnomalyGuard,
     BastionVM,
@@ -36,4 +37,5 @@ __all__ = [
     "X25519", "BatchEd25519", "StreamVault", "KMSKeyring", "EncryptedWAL",
     "IdempotencyCache", "SIEMExporter", "TemporalMTL", "PolicyHierarchy",
     "SchemaLinearGuard", "SSRFEgressGuard", "WireParser",
+    "PQC", "StartupPOST", "ClusterCRDT", "CanaryRollout", "SMTPolytopeProver", "DLPClassifier",
 ]
