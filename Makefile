@@ -35,6 +35,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/crypto/mlkem_hybrid.cpp \
   core/crypto/mldsa65.cpp \
   core/crypto/zk_range_proof.cpp \
+  core/crypto/zk_set_member.cpp \
   core/crypto/chacha20_poly1305.cpp \
   core/crypto/ed25519.cpp \
   core/crypto/ed25519_batch.cpp \

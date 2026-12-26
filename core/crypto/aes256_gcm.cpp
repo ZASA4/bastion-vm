@@ -1,11 +1,11 @@
 #include "bvm_aes_gcm.h"
 #include "bvm_crypto.h"
+#include "crypto/aes256_gcm_pmull.hpp"
 #include "crypto/aes256_gcm_tables.hpp"
 
 #include <cstring>
 
 #if defined(__aarch64__) && defined(__ARM_FEATURE_CRYPTO)
-#include <arm_neon.h>
 #define BVM_HAVE_ARM_AES_PMULL 1
 #else
 #define BVM_HAVE_ARM_AES_PMULL 0
@@ -60,36 +60,6 @@ void aes256_encrypt_block_scalar(const uint8_t rk[15][16], const uint8_t in[16],
   for (int i = 0; i < 16; ++i) out[i] = static_cast<uint8_t>(u[i] ^ rk[14][i]);
 }
 
-#if BVM_HAVE_ARM_AES_PMULL
-inline uint8x16_t aes_hw_block(const uint8x16_t rkv[15], uint8x16_t x) {
-  for (int r = 0; r < 13; ++r) { x = vaeseq_u8(x, rkv[r]); x = vaesmcq_u8(x); }
-  return veorq_u8(vaeseq_u8(x, rkv[13]), rkv[14]);
-}
-
-inline void ghash_hw_mul(uint8x16_t& y, const uint8x16_t h) {
-  const uint8x16_t a = vrbitq_u8(y);
-  const uint8x16_t b = vrbitq_u8(h);
-  const poly64_t a0 = vgetq_lane_p64(vreinterpretq_p64_u8(a), 0);
-  const poly64_t a1 = vgetq_lane_p64(vreinterpretq_p64_u8(a), 1);
-  const poly64_t b0 = vgetq_lane_p64(vreinterpretq_p64_u8(b), 0);
-  const poly64_t b1 = vgetq_lane_p64(vreinterpretq_p64_u8(b), 1);
-  const uint64x2_t z0 = vreinterpretq_u64_p128(vmull_p64(a0, b0));
-  const uint64x2_t z2 = vreinterpretq_u64_p128(vmull_p64(a1, b1));
-  const uint64x2_t z1 = veorq_u64(vreinterpretq_u64_p128(vmull_p64(a0 ^ a1, b0 ^ b1)), veorq_u64(z0, z2));
-  uint64_t l0 = vgetq_lane_u64(z0, 0);
-  uint64_t l1 = vgetq_lane_u64(z0, 1) ^ vgetq_lane_u64(z1, 0);
-  uint64_t h0 = vgetq_lane_u64(z2, 0) ^ vgetq_lane_u64(z1, 1);
-  const uint64_t h1 = vgetq_lane_u64(z2, 1);
-  const uint64x2_t r1 = vreinterpretq_u64_p128(vmull_p64(static_cast<poly64_t>(h1), static_cast<poly64_t>(0x87ULL)));
-  l1 ^= vgetq_lane_u64(r1, 0);
-  h0 ^= vgetq_lane_u64(r1, 1);
-  const uint64x2_t r0 = vreinterpretq_u64_p128(vmull_p64(static_cast<poly64_t>(h0), static_cast<poly64_t>(0x87ULL)));
-  l0 ^= vgetq_lane_u64(r0, 0);
-  l1 ^= vgetq_lane_u64(r0, 1);
-  y = vrbitq_u8(vreinterpretq_u8_u64(vcombine_u64(vcreate_u64(l0), vcreate_u64(l1))));
-}
-#endif
-
 int32_t gcm_crypt_impl(bool use_hw, bool encrypt, const uint8_t key[32], const uint8_t iv[12],
                        const uint8_t* aad, size_t aad_len, const uint8_t* in, size_t len,
                        uint8_t* out, uint8_t tag[16]) {
@@ -98,103 +68,101 @@ int32_t gcm_crypt_impl(bool use_hw, bool encrypt, const uint8_t key[32], const u
   std::memcpy(j0, iv, 12); j0[15] = 1u;
   std::memcpy(cb, j0, 16);
 #if BVM_HAVE_ARM_AES_PMULL
-  uint8x16_t rkv[15]{};
-  uint8x16_t hv = vdupq_n_u8(0);
   if (use_hw) {
+    using namespace bvm_gcm_pmull;
+    uint8x16_t rkv[15]{};
     for (int r = 0; r < 15; ++r) rkv[r] = vld1q_u8(rk[r]);
-    hv = aes_hw_block(rkv, vdupq_n_u8(0));
-    vst1q_u8(h, hv);
-  } else {
-    aes256_encrypt_block_scalar(rk, h, h);
-  }
-#else
-  (void)use_hw;
-  aes256_encrypt_block_scalar(rk, h, h);
-#endif
-  GHashScalar gs; gs.init(h);
-  auto ghash_bytes = [&](const uint8_t* d, size_t n) {
-#if BVM_HAVE_ARM_AES_PMULL
-    if (use_hw) {
-      uint8x16_t yv = vld1q_u8(y);
-      while (n >= 16) { yv = veorq_u8(yv, vld1q_u8(d)); ghash_hw_mul(yv, hv); d += 16; n -= 16; }
-      if (n > 0) { uint8_t pad[16]{}; std::memcpy(pad, d, n); yv = veorq_u8(yv, vld1q_u8(pad)); ghash_hw_mul(yv, hv); }
-      vst1q_u8(y, yv);
-      return;
+    const HPowers hp(aes_hw_block(rkv, vdupq_n_u8(0)));
+    uint8x16_t y_ref = ghash_bytes_ref(vdupq_n_u8(0), aad, aad_len, hp);
+    const uint32x4_t ctr_base = vreinterpretq_u32_u8(vld1q_u8(j0));
+    uint32_t ctr = 1u;
+    size_t off = 0u;
+    while (off + 128u <= len) {
+      uint8x16_t ci[8], co[8];
+      ctr8_crypt(rkv, ctr_base, ctr, in + off, out + off, ci, co);
+      y_ref = ghash_8blk_ref(y_ref, encrypt ? co : ci, hp);
+      off += 128u;
     }
-#endif
-    gs.update(y, d, n);
-  };
-  auto aes_blk = [&](const uint8_t blk[16], uint8_t dst[16]) {
-#if BVM_HAVE_ARM_AES_PMULL
-    if (use_hw) { vst1q_u8(dst, aes_hw_block(rkv, vld1q_u8(blk))); return; }
-#endif
-    aes256_encrypt_block_scalar(rk, blk, dst);
-  };
-  ghash_bytes(aad, aad_len);
-  size_t off = 0;
-#if BVM_HAVE_ARM_AES_PMULL
-  if (use_hw && len >= 16u) {
-    uint8x16_t yv = vld1q_u8(y);
     while (off + 64u <= len) {
-      uint8x16_t c0, c1, c2, c3;
-      inc32(cb); c0 = vld1q_u8(cb);
-      inc32(cb); c1 = vld1q_u8(cb);
-      inc32(cb); c2 = vld1q_u8(cb);
-      inc32(cb); c3 = vld1q_u8(cb);
+      uint8x16_t c0 = vreinterpretq_u8_u32(vsetq_lane_u32(__builtin_bswap32(++ctr), ctr_base, 3));
+      uint8x16_t c1 = vreinterpretq_u8_u32(vsetq_lane_u32(__builtin_bswap32(++ctr), ctr_base, 3));
+      uint8x16_t c2 = vreinterpretq_u8_u32(vsetq_lane_u32(__builtin_bswap32(++ctr), ctr_base, 3));
+      uint8x16_t c3 = vreinterpretq_u8_u32(vsetq_lane_u32(__builtin_bswap32(++ctr), ctr_base, 3));
       for (int r = 0; r < 13; ++r) {
-        const uint8x16_t rk_r = rkv[r];
-        c0 = vaesmcq_u8(vaeseq_u8(c0, rk_r));
-        c1 = vaesmcq_u8(vaeseq_u8(c1, rk_r));
-        c2 = vaesmcq_u8(vaeseq_u8(c2, rk_r));
-        c3 = vaesmcq_u8(vaeseq_u8(c3, rk_r));
+        const uint8x16_t kr = rkv[r];
+        c0 = vaesmcq_u8(vaeseq_u8(c0, kr)); c1 = vaesmcq_u8(vaeseq_u8(c1, kr));
+        c2 = vaesmcq_u8(vaeseq_u8(c2, kr)); c3 = vaesmcq_u8(vaeseq_u8(c3, kr));
       }
-      const uint8x16_t rk13 = rkv[13], rk14 = rkv[14];
-      const uint8x16_t k0 = veorq_u8(vaeseq_u8(c0, rk13), rk14);
-      const uint8x16_t k1 = veorq_u8(vaeseq_u8(c1, rk13), rk14);
-      const uint8x16_t k2 = veorq_u8(vaeseq_u8(c2, rk13), rk14);
-      const uint8x16_t k3 = veorq_u8(vaeseq_u8(c3, rk13), rk14);
+      const uint8x16_t k13 = rkv[13], k14 = rkv[14];
       const uint8x16_t i0 = vld1q_u8(in + off), i1 = vld1q_u8(in + off + 16);
       const uint8x16_t i2 = vld1q_u8(in + off + 32), i3 = vld1q_u8(in + off + 48);
-      const uint8x16_t o0 = veorq_u8(i0, k0), o1 = veorq_u8(i1, k1);
-      const uint8x16_t o2 = veorq_u8(i2, k2), o3 = veorq_u8(i3, k3);
+      const uint8x16_t o0 = veorq_u8(i0, veorq_u8(vaeseq_u8(c0, k13), k14));
+      const uint8x16_t o1 = veorq_u8(i1, veorq_u8(vaeseq_u8(c1, k13), k14));
+      const uint8x16_t o2 = veorq_u8(i2, veorq_u8(vaeseq_u8(c2, k13), k14));
+      const uint8x16_t o3 = veorq_u8(i3, veorq_u8(vaeseq_u8(c3, k13), k14));
       vst1q_u8(out + off, o0); vst1q_u8(out + off + 16, o1);
       vst1q_u8(out + off + 32, o2); vst1q_u8(out + off + 48, o3);
-      yv = veorq_u8(yv, encrypt ? o0 : i0); ghash_hw_mul(yv, hv);
-      yv = veorq_u8(yv, encrypt ? o1 : i1); ghash_hw_mul(yv, hv);
-      yv = veorq_u8(yv, encrypt ? o2 : i2); ghash_hw_mul(yv, hv);
-      yv = veorq_u8(yv, encrypt ? o3 : i3); ghash_hw_mul(yv, hv);
+      y_ref = encrypt ? ghash_4blk_ref(y_ref, o0, o1, o2, o3, hp)
+                      : ghash_4blk_ref(y_ref, i0, i1, i2, i3, hp);
       off += 64u;
     }
     while (off + 16u <= len) {
-      inc32(cb);
-      const uint8x16_t k0 = aes_hw_block(rkv, vld1q_u8(cb));
+      const uint8x16_t cbv = vreinterpretq_u8_u32(vsetq_lane_u32(__builtin_bswap32(++ctr), ctr_base, 3));
       const uint8x16_t i0 = vld1q_u8(in + off);
-      const uint8x16_t o0 = veorq_u8(i0, k0);
+      const uint8x16_t o0 = veorq_u8(i0, aes_hw_block(rkv, cbv));
       vst1q_u8(out + off, o0);
-      yv = veorq_u8(yv, encrypt ? o0 : i0); ghash_hw_mul(yv, hv);
+      y_ref = ghash_mul1_ref(veorq_u8(y_ref, vrbitq_u8(encrypt ? o0 : i0)), hp.h[0]);
       off += 16u;
     }
-    vst1q_u8(y, yv);
+    if (off < len) {
+      const uint8x16_t cbv = vreinterpretq_u8_u32(vsetq_lane_u32(__builtin_bswap32(++ctr), ctr_base, 3));
+      vst1q_u8(ks, aes_hw_block(rkv, cbv));
+      const size_t take = len - off;
+      uint8_t cblk[16]{};
+      for (size_t i = 0; i < take; ++i) {
+        const uint8_t ib = in[off + i];
+        const uint8_t ob = static_cast<uint8_t>(ib ^ ks[i]);
+        out[off + i] = ob;
+        cblk[i] = encrypt ? ob : ib;
+      }
+      y_ref = ghash_mul1_ref(veorq_u8(y_ref, vrbitq_u8(vld1q_u8(cblk))), hp.h[0]);
+    }
+    uint8_t lb[16]{};
+    store_be64(lb, static_cast<uint64_t>(aad_len) * 8ULL);
+    store_be64(lb + 8, static_cast<uint64_t>(len) * 8ULL);
+    y_ref = ghash_mul1_ref(veorq_u8(y_ref, vrbitq_u8(vld1q_u8(lb))), hp.h[0]);
+    vst1q_u8(y, vrbitq_u8(y_ref));
+    vst1q_u8(ks, aes_hw_block(rkv, vld1q_u8(j0)));
+    for (int i = 0; i < 16; ++i) tag[i] = static_cast<uint8_t>(y[i] ^ ks[i]);
+    bvm_secure_zero(rk, sizeof(rk)); bvm_secure_zero(ks, sizeof(ks));
+    return BVM_OK;
   }
+#else
+  (void)use_hw;
 #endif
+  aes256_encrypt_block_scalar(rk, h, h);
+  GHashScalar gs; gs.init(h);
+  gs.update(y, aad, aad_len);
+  size_t off = 0u;
   while (off < len) {
     inc32(cb);
-    aes_blk(cb, ks);
+    aes256_encrypt_block_scalar(rk, cb, ks);
     const size_t take = (len - off) < 16u ? (len - off) : 16u;
     uint8_t cblk[16]{};
-    if (encrypt) {
-      for (size_t i = 0; i < take; ++i) { out[off + i] = static_cast<uint8_t>(in[off + i] ^ ks[i]); cblk[i] = out[off + i]; }
-    } else {
-      for (size_t i = 0; i < take; ++i) { cblk[i] = in[off + i]; out[off + i] = static_cast<uint8_t>(in[off + i] ^ ks[i]); }
+    for (size_t i = 0; i < take; ++i) {
+      const uint8_t ib = in[off + i];
+      const uint8_t ob = static_cast<uint8_t>(ib ^ ks[i]);
+      out[off + i] = ob;
+      cblk[i] = encrypt ? ob : ib;
     }
-    ghash_bytes(cblk, 16);
+    gs.update(y, cblk, 16);
     off += take;
   }
   uint8_t lb[16]{};
   store_be64(lb, static_cast<uint64_t>(aad_len) * 8ULL);
   store_be64(lb + 8, static_cast<uint64_t>(len) * 8ULL);
-  ghash_bytes(lb, 16);
-  aes_blk(j0, ks);
+  gs.update(y, lb, 16);
+  aes256_encrypt_block_scalar(rk, j0, ks);
   for (int i = 0; i < 16; ++i) tag[i] = static_cast<uint8_t>(y[i] ^ ks[i]);
   bvm_secure_zero(rk, sizeof(rk)); bvm_secure_zero(h, sizeof(h)); bvm_secure_zero(ks, sizeof(ks));
   return BVM_OK;

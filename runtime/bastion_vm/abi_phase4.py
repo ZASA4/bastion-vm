@@ -39,6 +39,8 @@ class BvmZkRangeProof(C.Structure):
         ("max_limit", C.c_uint32),
         ("bit_commits_lo", (C.c_uint8 * 32) * 32),
         ("bit_commits_hi", (C.c_uint8 * 32) * 32),
+        ("a_lo", (C.c_uint8 * 64) * 32),
+        ("a_hi", (C.c_uint8 * 64) * 32),
         ("sigma_lo", (C.c_uint8 * 128) * 32),
         ("sigma_hi", (C.c_uint8 * 128) * 32),
     ]

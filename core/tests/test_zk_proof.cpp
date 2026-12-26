@@ -50,5 +50,30 @@ int run_zk_proof_tests() {
   bvm_zk_range_proof_t bad_pr{};
   chk_zk(bvm_zk_prove_range(max_limit + 1ULL, max_limit, r1, ctx, ctx_len, seed, &bad_pr) == BVM_ERR_INVALID_ARG,
          "reject over-limit", fails);
+
+  // Cramer-Damgard-Schoenmakers 1-of-8 ZK Set-Membership Proof
+  uint8_t member_sk[8][32]{}, member_pk[8][32]{}, rogue_sk[32]{0xee};
+  const uint8_t* pk_ptrs[8]{};
+  for (int i = 0; i < 8; ++i) {
+    uint8_t ed_sd[32]{}, ed_sk[64]{};
+    ed_sd[0] = static_cast<uint8_t>(0x40 + i);
+    bvm_ed25519_keypair(ed_sd, member_pk[i], ed_sk);
+    uint8_t az[64]{};
+    bvm_sha512(ed_sd, 32, az);
+    az[0] &= 248u; az[31] &= 127u; az[31] |= 64u;
+    std::memcpy(member_sk[i], az, 32);
+    pk_ptrs[i] = member_pk[i];
+  }
+  bvm_zk_set_proof_t sp{};
+  chk_zk(bvm_zk_prove_set_member(pk_ptrs, 8, 5, member_sk[5], ctx, ctx_len, seed, &sp) == BVM_OK,
+         "set member prove", fails);
+  chk_zk(bvm_zk_verify_set_member(pk_ptrs, 8, ctx, ctx_len, &sp) == BVM_OK,
+         "set member verify ok", fails);
+  sp.s[3][0] ^= 0x01u;
+  chk_zk(bvm_zk_verify_set_member(pk_ptrs, 8, ctx, ctx_len, &sp) == BVM_ERR_AUTH_FAIL,
+         "set member 1-bit tamper rejected", fails);
+  chk_zk(bvm_zk_prove_set_member(pk_ptrs, 8, 2, rogue_sk, ctx, ctx_len, seed, &sp) == BVM_OK &&
+         bvm_zk_verify_set_member(pk_ptrs, 8, ctx, ctx_len, &sp) == BVM_ERR_AUTH_FAIL,
+         "non-member forgery rejected", fails);
   return fails;
 }

@@ -71,36 +71,36 @@ inline Fe fe_mul(const Fe& a, const Fe& b) {
   return fe_reduce(out);
 }
 
-inline Fe fe_sq(const Fe& a) { return fe_mul(a, a); }
+inline Fe fe_sq(const Fe& a) {
+  const uint64_t a0=a.v[0], a1=a.v[1], a2=a.v[2], a3=a.v[3], a4=a.v[4];
+  const uint64_t a0_2=a0*2, a1_2=a1*2, a1_38=a1*38, a2_38=a2*38, a3_19=a3*19, a3_38=a3*38, a4_19=a4*19;
+  u128 r0 = (u128)a0*a0 + (u128)a1_38*a4 + (u128)a2_38*a3;
+  u128 r1 = (u128)a0_2*a1 + (u128)a2_38*a4 + (u128)a3_19*a3;
+  u128 r2 = (u128)a0_2*a2 + (u128)a1*a1 + (u128)a3_38*a4;
+  u128 r3 = (u128)a0_2*a3 + (u128)a1_2*a2 + (u128)a4_19*a4;
+  u128 r4 = (u128)a0_2*a4 + (u128)a1_2*a3 + (u128)a2*a2;
+  u128 c = r0 >> 51; r0 &= MASK51; r1 += c;
+  c = r1 >> 51; r1 &= MASK51; r2 += c; c = r2 >> 51; r2 &= MASK51; r3 += c;
+  c = r3 >> 51; r3 &= MASK51; r4 += c; c = r4 >> 51; r4 &= MASK51; r0 += c * 19ULL;
+  c = r0 >> 51; r0 &= MASK51; r1 += c;
+  return fe_reduce(Fe{{(uint64_t)r0,(uint64_t)r1,(uint64_t)r2,(uint64_t)r3,(uint64_t)r4}});
+}
 
 inline Fe fe_pow25523(const Fe& z) {
-  // Compute z^((p-5)/8) = z^(2^252 - 3)
-  Fe t0 = fe_sq(z);
-  Fe t1 = fe_sq(fe_sq(t0));
-  t1 = fe_mul(z, t1);
-  t0 = fe_mul(t0, t1);
-  Fe t2 = fe_mul(t1, fe_sq(t0));
-  t1 = t2;
+  Fe t0 = fe_sq(z), t1 = fe_sq(fe_sq(t0)); t1 = fe_mul(z, t1); t0 = fe_mul(t0, t1);
+  Fe t2 = fe_mul(t1, fe_sq(t0)); t1 = t2;
   for (int i = 0; i < 5; ++i) t1 = fe_sq(t1);
-  t0 = fe_mul(t1, t2);
-  t1 = t0;
+  t0 = fe_mul(t1, t2); t1 = t0;
   for (int i = 0; i < 10; ++i) t1 = fe_sq(t1);
-  t1 = fe_mul(t1, t0);
-  Fe t3 = t1;
+  t1 = fe_mul(t1, t0); Fe t3 = t1;
   for (int i = 0; i < 20; ++i) t3 = fe_sq(t3);
-  t1 = fe_mul(t3, t1);
-  for (int i = 0; i < 10; ++i) t1 = fe_sq(t1);
-  t0 = fe_mul(t1, t0);
-  t1 = t0;
+  t1 = fe_mul(t3, t1); for (int i = 0; i < 10; ++i) t1 = fe_sq(t1);
+  t0 = fe_mul(t1, t0); t1 = t0;
   for (int i = 0; i < 50; ++i) t1 = fe_sq(t1);
-  t1 = fe_mul(t1, t0);
-  t3 = t1;
+  t1 = fe_mul(t1, t0); t3 = t1;
   for (int i = 0; i < 100; ++i) t3 = fe_sq(t3);
-  t1 = fe_mul(t3, t1);
-  for (int i = 0; i < 50; ++i) t1 = fe_sq(t1);
-  t0 = fe_mul(t1, t0);
-  t0 = fe_sq(fe_sq(t0));
-  return fe_mul(t0, z);
+  t1 = fe_mul(t3, t1); for (int i = 0; i < 50; ++i) t1 = fe_sq(t1);
+  t0 = fe_mul(t1, t0); return fe_mul(fe_sq(fe_sq(t0)), z);
 }
 
 inline Fe fe_inv(const Fe& z) {
@@ -137,14 +137,9 @@ inline void fe_tobytes(uint8_t s[32], const Fe& h_in) {
   c = h.v[2] >> 51; h.v[2] &= MASK51; h.v[3] += c;
   c = h.v[3] >> 51; h.v[3] &= MASK51; h.v[4] += c;
   h.v[4] &= MASK51;
-  uint64_t l0 = h.v[0] | (h.v[1] << 51);
-  uint64_t l1 = (h.v[1] >> 13) | (h.v[2] << 38);
-  uint64_t l2 = (h.v[2] >> 26) | (h.v[3] << 25);
-  uint64_t l3 = (h.v[3] >> 39) | (h.v[4] << 12);
-  std::memcpy(s + 0, &l0, 8);
-  std::memcpy(s + 8, &l1, 8);
-  std::memcpy(s + 16, &l2, 8);
-  std::memcpy(s + 24, &l3, 8);
+  uint64_t l0 = h.v[0] | (h.v[1] << 51), l1 = (h.v[1] >> 13) | (h.v[2] << 38);
+  uint64_t l2 = (h.v[2] >> 26) | (h.v[3] << 25), l3 = (h.v[3] >> 39) | (h.v[4] << 12);
+  std::memcpy(s, &l0, 8); std::memcpy(s + 8, &l1, 8); std::memcpy(s + 16, &l2, 8); std::memcpy(s + 24, &l3, 8);
 }
 
 inline bool fe_is_zero(const Fe& a) {
@@ -162,25 +157,25 @@ inline uint8_t fe_is_neg(const Fe& a) {
 }
 
 inline Fe fe_d() {
-  static const uint8_t d_bytes[32] = {
+  static const Fe kD = fe_frombytes((const uint8_t[32]){
     0xa3,0x78,0x59,0x13,0xca,0x4d,0xeb,0x75,0xab,0xd8,0x41,0x41,0x4d,0x0a,0x70,0x00,
     0x98,0xe8,0x79,0x77,0x79,0x40,0xc7,0x8c,0x73,0xfe,0x6f,0x2b,0xee,0x6c,0x03,0x52
-  };
-  return fe_frombytes(d_bytes);
+  });
+  return kD;
 }
 
 inline Fe fe_sqrtm1() {
-  static const uint8_t b[32] = {
+  static const Fe kS = fe_frombytes((const uint8_t[32]){
     0xb0,0xa0,0x0e,0x4a,0x27,0x1b,0xee,0xc4,0x78,0xe4,0x2f,0xad,0x06,0x18,0x43,0x2f,
     0xa7,0xd7,0xfb,0x3d,0x99,0x00,0x4d,0x2b,0x0b,0xdf,0xc1,0x4f,0x80,0x24,0x83,0x2b
-  };
-  return fe_frombytes(b);
+  });
+  return kS;
 }
 
 inline Point pt_zero() { return Point{fe_zero(), fe_one(), fe_one(), fe_zero()}; }
 
 inline Point pt_add(const Point& p, const Point& q) {
-  const Fe d2 = fe_add(fe_d(), fe_d());
+  static const Fe d2 = fe_add(fe_d(), fe_d());
   Fe a = fe_mul(fe_sub(p.y, p.x), fe_sub(q.y, q.x));
   Fe b = fe_mul(fe_add(p.y, p.x), fe_add(q.y, q.x));
   Fe c = fe_mul(fe_mul(p.t, q.t), d2);
