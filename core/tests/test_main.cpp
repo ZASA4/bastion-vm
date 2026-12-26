@@ -73,6 +73,7 @@ int run_ssrf_tests();
 int run_sandbox_kernel_tests();
 int run_wire_tests();
 int run_ws_h2_tests();
+int run_grpc_tests();
 int run_cache_tests();
 int run_net_proxy_tests();
 int run_proxy_load_tests();
@@ -150,6 +151,7 @@ static const SuiteEntry kSuites[] = {
   {"sandbox_kernel", run_sandbox_kernel_tests},
   {"wire", run_wire_tests},
   {"ws_h2", run_ws_h2_tests},
+  {"grpc", run_grpc_tests},
   {"cache", run_cache_tests},
   {"net_proxy", run_net_proxy_tests},
   {"proxy_load", run_proxy_load_tests},

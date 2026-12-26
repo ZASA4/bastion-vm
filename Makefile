@@ -73,6 +73,8 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/wire/provider_parser.cpp \
   core/wire/ws_firewall.cpp \
   core/wire/h2_frame_codec.cpp \
+  core/wire/protobuf_codec.cpp \
+  core/wire/grpc_extproc.cpp \
   core/crypto/capability_tokens.cpp \
   core/crypto/quorum_multisig.cpp \
   core/pii/pii_scanner.cpp \
@@ -157,6 +159,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_sandbox_kernel.cpp \
   core/tests/test_wire.cpp \
   core/tests/test_ws_h2.cpp \
+  core/tests/test_grpc.cpp \
   core/tests/test_cache.cpp \
   core/tests/test_net_proxy.cpp \
   core/tests/test_proxy_load.cpp \

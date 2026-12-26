@@ -65,6 +65,8 @@ set(BVM_LIB_SRCS
   core/wire/provider_parser.cpp
   core/wire/ws_firewall.cpp
   core/wire/h2_frame_codec.cpp
+  core/wire/protobuf_codec.cpp
+  core/wire/grpc_extproc.cpp
   core/pii/pii_scanner.cpp
   core/pii/encrypted_vault.cpp
   core/pii/stream_vault.cpp
