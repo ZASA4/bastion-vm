@@ -49,4 +49,7 @@ export declare class BastionClient {
   listPacks(): Promise<{ version: string; packs: CompliancePack[] }>;
   meteringStatement(): Promise<MeteringStatement>;
   verifyZkRange(amount: number, maxLimit: number, context?: string): Promise<ZkVerifyResponse>;
+  scanMedia(rawBytes: Uint8Array): Promise<Record<string, unknown>>;
+  scanModel(rawBytes: Uint8Array, fmt?: "pickle" | "safetensors" | "gguf"): Promise<Record<string, unknown>>;
+  grpcExtProc(grpcFrameBytes: Uint8Array): Promise<{ status: number; body: Uint8Array }>;
 }

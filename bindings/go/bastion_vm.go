@@ -110,3 +110,36 @@ func ShellASTBlocked(cmd string, workspace string) bool {
 func AES256GCMHasHW() bool {
 	return C.bvm_aes256_gcm_has_hw() != 0
 }
+
+// MultimodalScanBlocked inspects PNG/JPEG/PDF bytes for hidden prompt injections or polyglots.
+func MultimodalScanBlocked(data []byte) bool {
+	var res C.bvm_media_scan_result_t
+	var ptr *C.uint8_t
+	if len(data) > 0 {
+		ptr = (*C.uint8_t)(unsafe.Pointer(&data[0]))
+	}
+	C.bvm_multimodal_scan(ptr, C.size_t(len(data)), &res)
+	return res.blocked != 0
+}
+
+// ModelPickleBlocked statically scans Python Pickle opcodes (protocols 0-5) without execution.
+func ModelPickleBlocked(data []byte) bool {
+	var res C.bvm_model_scan_result_t
+	var ptr *C.uint8_t
+	if len(data) > 0 {
+		ptr = (*C.uint8_t)(unsafe.Pointer(&data[0]))
+	}
+	C.bvm_model_scan_pickle(ptr, C.size_t(len(data)), &res)
+	return res.blocked != 0
+}
+
+// ModelGGUFBlocked scans GGUF v2/v3 metadata for Jinja2 chat_template SSTI payloads.
+func ModelGGUFBlocked(data []byte) bool {
+	var res C.bvm_model_scan_result_t
+	var ptr *C.uint8_t
+	if len(data) > 0 {
+		ptr = (*C.uint8_t)(unsafe.Pointer(&data[0]))
+	}
+	C.bvm_model_scan_gguf(ptr, C.size_t(len(data)), &res)
+	return res.blocked != 0
+}

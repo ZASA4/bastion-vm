@@ -87,6 +87,38 @@ extern "C" {
     pub fn bvm_shm_ring_destroy(r: *mut c_void);
     pub fn bvm_mcp_pin_create(trusted_pk: *const u8) -> *mut c_void;
     pub fn bvm_mcp_pin_destroy(g: *mut c_void);
+    pub fn bvm_x509_parse_der(der: *const u8, der_len: usize, out_cert: *mut c_void) -> i32;
+    pub fn bvm_frost_dkg_deal(
+        dealer_id: u8, t: u8, n: u8, seed: *const u8,
+        out_commit: *mut c_void, out_shares: *mut c_void,
+    ) -> i32;
+    pub fn bvm_verify_bytecode(prog: *const c_void, out_report: *mut c_void) -> i32;
+    pub fn bvm_export_smtlib2(
+        base_prog: *const c_void, cand_prog: *const c_void,
+        out_buf: *mut c_char, out_cap: usize, out_len: *mut usize,
+    ) -> i32;
+    pub fn bvm_multimodal_scan(data: *const u8, len: usize, out: *mut c_void) -> i32;
+    pub fn bvm_model_scan_pickle(data: *const u8, len: usize, out: *mut c_void) -> i32;
+    pub fn bvm_model_scan_gguf(data: *const u8, len: usize, out: *mut c_void) -> i32;
+    pub fn bvm_grpc_frame_encode(
+        compressed: u8, payload: *const u8, len: usize,
+        out: *mut u8, out_cap: usize, out_len: *mut usize,
+    ) -> i32;
+    pub fn bvm_grpc_inspect_extproc(
+        master_key: *const u8, tenant_id: *const c_char,
+        grpc_frame: *const u8, frame_len: usize,
+        out_dec: *mut c_void, out_resp_frame: *mut u8,
+        resp_cap: usize, out_resp_len: *mut usize,
+    ) -> i32;
+    pub fn bvm_hsm_open(pin_seed: *const u8, out_sess: *mut *mut c_void) -> i32;
+    pub fn bvm_hsm_generate_key(
+        sess: *mut c_void, key_id: u32, usage_flags: u32, out_pub_pk: *mut u8,
+    ) -> i32;
+    pub fn bvm_hsm_rewrap_dek(
+        sess: *mut c_void, old_wrapped: *const c_void, new_kek_id: u32,
+        new_nonce: *const u8, out_new_wrapped: *mut c_void,
+    ) -> i32;
+    pub fn bvm_hsm_close(sess: *mut c_void);
 }
 
 pub fn version() -> &'static str {

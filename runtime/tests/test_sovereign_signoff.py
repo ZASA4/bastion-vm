@@ -147,7 +147,7 @@ class TestSovereignSignoff(unittest.TestCase):
             self.assertEqual(st, 200)
             self.assertIn("bastion_", met)
 
-            self.assertEqual(len(SCENARIOS), 16)
+            self.assertEqual(len(SCENARIOS), 20)
             for sid, _ in SCENARIOS:
                 st, res = _http_post_json(f"{base}/v1/simulate", {"scenario": sid})
                 self.assertEqual(st, 200)

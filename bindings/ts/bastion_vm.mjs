@@ -40,4 +40,22 @@ export class BastionClient {
   verifyZkRange(amount, maxLimit, context = "ts-sdk") {
     return this._req("POST", "/v1/zk/verify", { amount, max_limit: maxLimit, context });
   }
+  async scanMedia(rawBytes) {
+    const headers = { "X-Bastion-Tenant": this.tenantId, "Content-Type": "application/octet-stream" };
+    if (this.bearerToken) headers["Authorization"] = `Bearer ${this.bearerToken}`;
+    const resp = await fetch(`${this.baseUrl}/v1/scan/media`, { method: "POST", headers, body: rawBytes });
+    return await resp.json();
+  }
+  async scanModel(rawBytes, fmt = "pickle") {
+    const headers = { "X-Bastion-Tenant": this.tenantId, "Content-Type": "application/octet-stream" };
+    if (this.bearerToken) headers["Authorization"] = `Bearer ${this.bearerToken}`;
+    const resp = await fetch(`${this.baseUrl}/v1/scan/model?fmt=${encodeURIComponent(fmt)}`, { method: "POST", headers, body: rawBytes });
+    return await resp.json();
+  }
+  async grpcExtProc(grpcFrameBytes) {
+    const headers = { "X-Bastion-Tenant": this.tenantId, "Content-Type": "application/grpc" };
+    if (this.bearerToken) headers["Authorization"] = `Bearer ${this.bearerToken}`;
+    const resp = await fetch(`${this.baseUrl}/v1/grpc/extproc`, { method: "POST", headers, body: grpcFrameBytes });
+    return { status: resp.status, body: new Uint8Array(await resp.arrayBuffer()) };
+  }
 }

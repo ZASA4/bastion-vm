@@ -85,6 +85,32 @@ int main(void) {
     return 1;
   }
   bvm_shm_ring_destroy(ring);
+  /* Phase 8 pure-C11 ABI smoke checks */
+  bvm_x509_cert_t xcert;
+  if (bvm_x509_parse_der((const uint8_t*)"\x30\x00", 2u, &xcert) == BVM_OK) return 1;
+  bvm_frost_vss_commit_t fcom;
+  bvm_frost_share_t fsh[5];
+  uint8_t fseed[32] = {3};
+  if (bvm_frost_dkg_deal(1u, 3u, 5u, fseed, &fcom, fsh) != BVM_OK) return 1;
+  if (bvm_frost_dkg_verify_share(&fsh[0], &fcom) != BVM_OK) return 1;
+  bvm_program_t prg;
+  const char* dsl = "DENY when tool == \"rm\"\nALLOW when tool == \"read\"\n";
+  if (bvm_compile(dsl, strlen(dsl), &prg) != BVM_OK) return 1;
+  bvm_static_verify_report_t srep;
+  if (bvm_verify_bytecode(&prg, &srep) != BVM_OK || srep.passed != 1u) return 1;
+  bvm_media_scan_result_t mres;
+  if (bvm_multimodal_scan((const uint8_t*)"benign", 6u, &mres) != BVM_OK) return 1;
+  bvm_model_scan_result_t mdres;
+  const uint8_t pkl[] = "cos\nsystem\n(S'id'\ntR.";
+  if (bvm_model_scan_pickle(pkl, sizeof(pkl) - 1u, &mdres) != BVM_OK || !mdres.blocked) return 1;
+  uint8_t gframe[16];
+  size_t gflen = 0u;
+  if (bvm_grpc_frame_encode(0u, (const uint8_t*)"hi", 2u, gframe, sizeof(gframe), &gflen) != BVM_OK) return 1;
+  uint8_t hpin[32] = {7}, hpk[32];
+  bvm_hsm_session_t* hs = NULL;
+  if (bvm_hsm_open(hpin, &hs) != BVM_OK ||
+      bvm_hsm_generate_key(hs, 1u, BVM_HSM_USAGE_SIGN_ONLY, hpk) != BVM_OK) return 1;
+  bvm_hsm_close(hs);
   printf("test_c11_abi PASS (%s)\n", bvm_version());
   return 0;
 }

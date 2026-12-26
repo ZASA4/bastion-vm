@@ -151,6 +151,80 @@ inline bool pack_conflict_free(uint32_t pack_id) noexcept {
   return bvm_pack_verify_conflict_free(pack_id, &rep) == BVM_OK && rep.redundant_count == 0;
 }
 
+inline bool verify_bytecode_safe(const bvm_program_t& prog,
+                                 bvm_static_verify_report_t* rep = nullptr) noexcept {
+  return bvm_verify_bytecode(&prog, rep) == BVM_OK;
+}
+
+inline std::string export_smtlib2(const bvm_program_t& base_p, const bvm_program_t& cand_p) {
+  std::string out(16384, '\0');
+  size_t len = 0;
+  if (bvm_export_smtlib2(&base_p, &cand_p, out.data(), out.size(), &len) != BVM_OK) {
+    throw std::runtime_error("export_smtlib2 failed");
+  }
+  out.resize(len);
+  return out;
+}
+
+inline bvm_media_scan_result_t scan_media(const uint8_t* data, size_t len) noexcept {
+  bvm_media_scan_result_t r{};
+  bvm_multimodal_scan(data, len, &r);
+  return r;
+}
+
+inline bvm_model_scan_result_t scan_pickle(const uint8_t* data, size_t len) noexcept {
+  bvm_model_scan_result_t r{};
+  bvm_model_scan_pickle(data, len, &r);
+  return r;
+}
+
+class HsmSession {
+ public:
+  explicit HsmSession(const uint8_t pin_seed[32]) {
+    if (bvm_hsm_open(pin_seed, &s_) != BVM_OK) throw std::runtime_error("hsm_open failed");
+  }
+  ~HsmSession() { bvm_hsm_close(s_); }
+  HsmSession(const HsmSession&) = delete;
+  HsmSession& operator=(const HsmSession&) = delete;
+  HsmSession(HsmSession&& o) noexcept : s_(std::exchange(o.s_, nullptr)) {}
+  bvm_hsm_session_t* raw() const noexcept { return s_; }
+  int32_t generate_key(uint32_t id, uint32_t usage, uint8_t pk[32]) noexcept {
+    return bvm_hsm_generate_key(s_, id, usage, pk);
+  }
+  int32_t sign(uint32_t id, const uint8_t* msg, size_t len, uint8_t sig[64]) noexcept {
+    return bvm_hsm_sign(s_, id, msg, len, sig);
+  }
+  int32_t rewrap_dek(const bvm_hsm_wrapped_dek_t& old_w, uint32_t new_kek,
+                     const uint8_t nonce[12], bvm_hsm_wrapped_dek_t& out_w) noexcept {
+    return bvm_hsm_rewrap_dek(s_, &old_w, new_kek, nonce, &out_w);
+  }
+
+ private:
+  bvm_hsm_session_t* s_ = nullptr;
+};
+
+inline bool x509_spiffe_ok(const uint8_t* der, size_t len, const char* domain,
+                           std::string& out_uri) {
+  bvm_x509_cert_t cert{};
+  char buf[BVM_X509_SPIFFE_CAP]{};
+  if (bvm_x509_parse_der(der, len, &cert) != BVM_OK) return false;
+  if (bvm_x509_extract_spiffe(&cert, domain, buf, sizeof(buf)) != BVM_OK) return false;
+  out_uri = buf;
+  return true;
+}
+
+inline int32_t grpc_extproc_inspect(const uint8_t key[32], const char* tenant,
+                                    const uint8_t* frame, size_t len,
+                                    bvm_extproc_decision_t& dec,
+                                    uint8_t* resp, size_t cap, size_t& resp_len) noexcept {
+  return bvm_grpc_inspect_extproc(key, tenant, frame, len, &dec, resp, cap, &resp_len);
+}
+
+inline bool frost_verify_ed25519(const uint8_t pk[32], const uint8_t* msg, size_t len,
+                                 const uint8_t sig[64]) noexcept {
+  return bvm_ed25519_verify(msg, len, pk, sig) == BVM_OK;
+}
+
 }  // namespace bvm
 
 #endif  // BASTION_VM_HPP

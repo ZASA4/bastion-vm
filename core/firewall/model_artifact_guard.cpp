@@ -102,11 +102,18 @@ BVM_API int32_t bvm_model_scan_pickle(const uint8_t* data, size_t len, bvm_model
       if (is_dangerous_mod(mod) || is_dangerous_mod(full)) { block_model(out, full.c_str(), "pickle_dangerous_stack_global"); return BVM_OK; }
       stack.push_back(full);
     } else if (op == 0x8cu || op == 'U') {
-      if (pos >= len) break; const size_t n = data[pos++]; if (pos + n > len) break;
-      stack.emplace_back(reinterpret_cast<const char*>(data + pos), n); pos += n;
+      if (pos >= len) break;
+      const size_t n = data[pos++];
+      if (pos + n > len) break;
+      stack.emplace_back(reinterpret_cast<const char*>(data + pos), n);
+      pos += n;
     } else if (op == 'X' || op == 'T') {
-      if (pos + 4u > len) break; const size_t n = read_le32(data + pos); pos += 4u; if (n > len - pos) break;
-      stack.emplace_back(reinterpret_cast<const char*>(data + pos), n); pos += n;
+      if (pos + 4u > len) break;
+      const size_t n = read_le32(data + pos);
+      pos += 4u;
+      if (n > len - pos) break;
+      stack.emplace_back(reinterpret_cast<const char*>(data + pos), n);
+      pos += n;
     } else if (op == 'S') {
       std::string s = read_line();
       if (s.size() >= 2u && (s.front() == '\'' || s.front() == '"')) s = s.substr(1, s.size() - 2);

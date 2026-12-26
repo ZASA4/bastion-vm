@@ -6,6 +6,7 @@ import time
 
 from .abi import BVM_OK, BVM_VERDICT_ALLOW, BVM_VERDICT_DENY, load_lib
 from .abi_phase5 import BvmRaftRpc, bind_phase5
+from .attack_simulator_gold import SCENARIOS_GOLD, run_simulation_gold
 from .gov_enterprise import AesGcm, AstGuard, I18nDeepGuard, JitVM, MlDsa65, ZkRangeProof
 from .gov_phase5 import forensic_seal_check, mcp_rugpull_check
 
@@ -16,7 +17,7 @@ SCENARIOS_EXT = [
     ("mcp_rugpull_fr", "14. MCP Rug-Pull + FR Seal"),
     ("ast_i18n_deep", "15. AST + Homoglyph + B64"),
     ("raft_ws_kill", "16. Signed Raft + WS 1008"),
-]
+] + SCENARIOS_GOLD
 
 
 def _ed_pair(seed_byte: int) -> tuple[bytes, bytes]:
@@ -105,4 +106,4 @@ def run_simulation_ext(scenario: str) -> tuple[bool, str, str] | None:
         ws_ok = lib5.bvm_ws_accept_key(b"dGhlIHNhbXBsZSBub25jZQ==", 24, acc, 64, C.byref(al)) == BVM_OK
         return (elected and ws_ok), "DENY", f"raft_leader={elected}, ws_rfc6455={acc.value.decode()}"
 
-    return None
+    return run_simulation_gold(scenario)

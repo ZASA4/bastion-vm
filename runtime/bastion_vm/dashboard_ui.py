@@ -64,7 +64,7 @@ def render_dashboard_html(state) -> str:
 <main>
   <div class="grid">{card_html}</div>
   <div class="panel">
-    <div class="lbl">LIVE C++20 16-SCENARIO CISO COMMAND CENTER (USD SAVED ${usd_saved:.2f} | SHADOW DRIFT {sh["would_block"]})</div>
+    <div class="lbl">LIVE C++20 20-SCENARIO CISO COMMAND CENTER (USD SAVED ${usd_saved:.2f} | SHADOW DRIFT {sh["would_block"]})</div>
     <div class="simgrid">{sim_btns}</div>
     <pre id="simout" style="margin-top:10px;color:#3fb950;font-size:12px;white-space:pre-wrap">Click any scenario to run live C++20 kernel defense...</pre>
   </div>
