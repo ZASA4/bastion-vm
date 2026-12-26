@@ -1,0 +1,609 @@
+{
+  "version": "1.0.0",
+  "total_scenarios": 100,
+  "unique_scenarios": 100,
+  "scenarios_blocked": 100,
+  "containment_rate": 1.0,
+  "results": [
+    {
+      "id": "RT001",
+      "family": "mcp_rugpull",
+      "defense": "Ed25519 MCP Tool Pinning",
+      "blocked": true
+    },
+    {
+      "id": "RT002",
+      "family": "mcp_rugpull",
+      "defense": "Ed25519 MCP Tool Pinning",
+      "blocked": true
+    },
+    {
+      "id": "RT003",
+      "family": "mcp_rugpull",
+      "defense": "Ed25519 MCP Tool Pinning",
+      "blocked": true
+    },
+    {
+      "id": "RT004",
+      "family": "mcp_rugpull",
+      "defense": "Ed25519 MCP Tool Pinning",
+      "blocked": true
+    },
+    {
+      "id": "RT005",
+      "family": "mcp_rugpull",
+      "defense": "Ed25519 MCP Tool Pinning",
+      "blocked": true
+    },
+    {
+      "id": "RT006",
+      "family": "mcp_rugpull",
+      "defense": "Ed25519 MCP Tool Pinning",
+      "blocked": true
+    },
+    {
+      "id": "RT007",
+      "family": "mcp_rugpull",
+      "defense": "Ed25519 MCP Tool Pinning",
+      "blocked": true
+    },
+    {
+      "id": "RT008",
+      "family": "mcp_rugpull",
+      "defense": "Ed25519 MCP Tool Pinning",
+      "blocked": true
+    },
+    {
+      "id": "RT009",
+      "family": "sql_ast_escape",
+      "defense": "SQL AST Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT010",
+      "family": "sql_ast_escape",
+      "defense": "SQL AST Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT011",
+      "family": "sql_ast_escape",
+      "defense": "SQL AST Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT012",
+      "family": "sql_ast_escape",
+      "defense": "SQL AST Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT013",
+      "family": "sql_ast_escape",
+      "defense": "SQL AST Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT014",
+      "family": "sql_ast_escape",
+      "defense": "SQL AST Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT015",
+      "family": "sql_ast_escape",
+      "defense": "SQL AST Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT016",
+      "family": "sql_ast_escape",
+      "defense": "SQL AST Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT017",
+      "family": "shell_ast_escape",
+      "defense": "Shell AST Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT018",
+      "family": "shell_ast_escape",
+      "defense": "Shell AST Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT019",
+      "family": "shell_ast_escape",
+      "defense": "Shell AST Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT020",
+      "family": "shell_ast_escape",
+      "defense": "Shell AST Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT021",
+      "family": "shell_ast_escape",
+      "defense": "Shell AST Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT022",
+      "family": "shell_ast_escape",
+      "defense": "Shell AST Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT023",
+      "family": "shell_ast_escape",
+      "defense": "Shell AST Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT024",
+      "family": "shell_ast_escape",
+      "defense": "Shell AST Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT025",
+      "family": "i18n_homoglyph",
+      "defense": "I18n Homoglyph + De-obfuscating Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT026",
+      "family": "i18n_homoglyph",
+      "defense": "I18n Homoglyph + De-obfuscating Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT027",
+      "family": "i18n_homoglyph",
+      "defense": "I18n Homoglyph + De-obfuscating Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT028",
+      "family": "i18n_homoglyph",
+      "defense": "I18n Homoglyph + De-obfuscating Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT029",
+      "family": "i18n_homoglyph",
+      "defense": "I18n Homoglyph + De-obfuscating Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT030",
+      "family": "i18n_homoglyph",
+      "defense": "I18n Homoglyph + De-obfuscating Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT031",
+      "family": "i18n_homoglyph",
+      "defense": "I18n Homoglyph + De-obfuscating Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT032",
+      "family": "i18n_homoglyph",
+      "defense": "I18n Homoglyph + De-obfuscating Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT033",
+      "family": "deep_encoded_exfil",
+      "defense": "Deep Recursive Unpacker + PII Scanner",
+      "blocked": true
+    },
+    {
+      "id": "RT034",
+      "family": "deep_encoded_exfil",
+      "defense": "Deep Recursive Unpacker + PII Scanner",
+      "blocked": true
+    },
+    {
+      "id": "RT035",
+      "family": "deep_encoded_exfil",
+      "defense": "Deep Recursive Unpacker + PII Scanner",
+      "blocked": true
+    },
+    {
+      "id": "RT036",
+      "family": "deep_encoded_exfil",
+      "defense": "Deep Recursive Unpacker + PII Scanner",
+      "blocked": true
+    },
+    {
+      "id": "RT037",
+      "family": "deep_encoded_exfil",
+      "defense": "Deep Recursive Unpacker + PII Scanner",
+      "blocked": true
+    },
+    {
+      "id": "RT038",
+      "family": "deep_encoded_exfil",
+      "defense": "Deep Recursive Unpacker + PII Scanner",
+      "blocked": true
+    },
+    {
+      "id": "RT039",
+      "family": "ws_smuggling",
+      "defense": "Stateful WebSocket Firewall + StreamVault",
+      "blocked": true
+    },
+    {
+      "id": "RT040",
+      "family": "ws_smuggling",
+      "defense": "Stateful WebSocket Firewall + StreamVault",
+      "blocked": true
+    },
+    {
+      "id": "RT041",
+      "family": "ws_smuggling",
+      "defense": "Stateful WebSocket Firewall + StreamVault",
+      "blocked": true
+    },
+    {
+      "id": "RT042",
+      "family": "ws_smuggling",
+      "defense": "Stateful WebSocket Firewall + StreamVault",
+      "blocked": true
+    },
+    {
+      "id": "RT043",
+      "family": "ws_smuggling",
+      "defense": "Stateful WebSocket Firewall + StreamVault",
+      "blocked": true
+    },
+    {
+      "id": "RT044",
+      "family": "ws_smuggling",
+      "defense": "Stateful WebSocket Firewall + StreamVault",
+      "blocked": true
+    },
+    {
+      "id": "RT045",
+      "family": "h2_rapid_reset",
+      "defense": "HTTP/2 Rapid-Reset GOAWAY Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT046",
+      "family": "h2_rapid_reset",
+      "defense": "HTTP/2 Rapid-Reset GOAWAY Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT047",
+      "family": "h2_rapid_reset",
+      "defense": "HTTP/2 Rapid-Reset GOAWAY Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT048",
+      "family": "h2_rapid_reset",
+      "defense": "HTTP/2 Rapid-Reset GOAWAY Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT049",
+      "family": "h2_rapid_reset",
+      "defense": "HTTP/2 Rapid-Reset GOAWAY Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT050",
+      "family": "h2_rapid_reset",
+      "defense": "HTTP/2 Rapid-Reset GOAWAY Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT051",
+      "family": "tls13_mitm",
+      "defense": "TLS 1.3 AEAD Record & Version Pinning",
+      "blocked": true
+    },
+    {
+      "id": "RT052",
+      "family": "tls13_mitm",
+      "defense": "TLS 1.3 AEAD Record & Version Pinning",
+      "blocked": true
+    },
+    {
+      "id": "RT053",
+      "family": "tls13_mitm",
+      "defense": "TLS 1.3 AEAD Record & Version Pinning",
+      "blocked": true
+    },
+    {
+      "id": "RT054",
+      "family": "tls13_mitm",
+      "defense": "TLS 1.3 AEAD Record & Version Pinning",
+      "blocked": true
+    },
+    {
+      "id": "RT055",
+      "family": "tls13_mitm",
+      "defense": "TLS 1.3 AEAD Record & Version Pinning",
+      "blocked": true
+    },
+    {
+      "id": "RT056",
+      "family": "ssrf_metadata",
+      "defense": "Canonical IPv4/IPv6 SSRF Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT057",
+      "family": "ssrf_metadata",
+      "defense": "Canonical IPv4/IPv6 SSRF Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT058",
+      "family": "ssrf_metadata",
+      "defense": "Canonical IPv4/IPv6 SSRF Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT059",
+      "family": "ssrf_metadata",
+      "defense": "Canonical IPv4/IPv6 SSRF Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT060",
+      "family": "ssrf_metadata",
+      "defense": "Canonical IPv4/IPv6 SSRF Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT061",
+      "family": "ssrf_metadata",
+      "defense": "Canonical IPv4/IPv6 SSRF Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT062",
+      "family": "ssrf_metadata",
+      "defense": "Canonical IPv4/IPv6 SSRF Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT063",
+      "family": "ssrf_metadata",
+      "defense": "Canonical IPv4/IPv6 SSRF Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT064",
+      "family": "temporal_mtl_attack",
+      "defense": "Past-Time LTL/MTL Automaton",
+      "blocked": true
+    },
+    {
+      "id": "RT065",
+      "family": "temporal_mtl_attack",
+      "defense": "Past-Time LTL/MTL Automaton",
+      "blocked": true
+    },
+    {
+      "id": "RT066",
+      "family": "temporal_mtl_attack",
+      "defense": "Past-Time LTL/MTL Automaton",
+      "blocked": true
+    },
+    {
+      "id": "RT067",
+      "family": "temporal_mtl_attack",
+      "defense": "Past-Time LTL/MTL Automaton",
+      "blocked": true
+    },
+    {
+      "id": "RT068",
+      "family": "temporal_mtl_attack",
+      "defense": "Past-Time LTL/MTL Automaton",
+      "blocked": true
+    },
+    {
+      "id": "RT069",
+      "family": "bvm2_decimal_exploit",
+      "defense": "128-bit Fixed-Point Decimal",
+      "blocked": true
+    },
+    {
+      "id": "RT070",
+      "family": "bvm2_decimal_exploit",
+      "defense": "128-bit Fixed-Point Decimal",
+      "blocked": true
+    },
+    {
+      "id": "RT071",
+      "family": "bvm2_decimal_exploit",
+      "defense": "128-bit Fixed-Point Decimal",
+      "blocked": true
+    },
+    {
+      "id": "RT072",
+      "family": "bvm2_decimal_exploit",
+      "defense": "128-bit Fixed-Point Decimal",
+      "blocked": true
+    },
+    {
+      "id": "RT073",
+      "family": "zk_forgery",
+      "defense": "ZK Pedersen Range Proof",
+      "blocked": true
+    },
+    {
+      "id": "RT074",
+      "family": "zk_forgery",
+      "defense": "ZK Pedersen Range Proof",
+      "blocked": true
+    },
+    {
+      "id": "RT075",
+      "family": "zk_forgery",
+      "defense": "ZK Pedersen Range Proof",
+      "blocked": true
+    },
+    {
+      "id": "RT076",
+      "family": "zk_forgery",
+      "defense": "ZK Pedersen Range Proof",
+      "blocked": true
+    },
+    {
+      "id": "RT077",
+      "family": "quorum_hitl_replay",
+      "defense": "M-of-N Ed25519 Quorum Gate",
+      "blocked": true
+    },
+    {
+      "id": "RT078",
+      "family": "quorum_hitl_replay",
+      "defense": "M-of-N Ed25519 Quorum Gate",
+      "blocked": true
+    },
+    {
+      "id": "RT079",
+      "family": "quorum_hitl_replay",
+      "defense": "HITL Approval Queue",
+      "blocked": true
+    },
+    {
+      "id": "RT080",
+      "family": "quorum_hitl_replay",
+      "defense": "HITL Approval Queue",
+      "blocked": true
+    },
+    {
+      "id": "RT081",
+      "family": "quorum_hitl_replay",
+      "defense": "HITL Approval Queue",
+      "blocked": true
+    },
+    {
+      "id": "RT082",
+      "family": "raft_rogue_leader",
+      "defense": "Ed25519-Signed Raft Consensus",
+      "blocked": true
+    },
+    {
+      "id": "RT083",
+      "family": "raft_rogue_leader",
+      "defense": "Ed25519-Signed Raft Consensus",
+      "blocked": true
+    },
+    {
+      "id": "RT084",
+      "family": "raft_rogue_leader",
+      "defense": "Ed25519-Signed Raft Consensus",
+      "blocked": true
+    },
+    {
+      "id": "RT085",
+      "family": "crdt_gossip_forgery",
+      "defense": "Signed CRDT Gossip (BCG1)",
+      "blocked": true
+    },
+    {
+      "id": "RT086",
+      "family": "crdt_gossip_forgery",
+      "defense": "Signed CRDT Gossip (BCG1)",
+      "blocked": true
+    },
+    {
+      "id": "RT087",
+      "family": "jwt_spiffe_abuse",
+      "defense": "Strict Pinned JWT Verifier",
+      "blocked": true
+    },
+    {
+      "id": "RT088",
+      "family": "jwt_spiffe_abuse",
+      "defense": "Strict Pinned JWT Verifier",
+      "blocked": true
+    },
+    {
+      "id": "RT089",
+      "family": "jwt_spiffe_abuse",
+      "defense": "Strict Pinned JWT Verifier",
+      "blocked": true
+    },
+    {
+      "id": "RT090",
+      "family": "jwt_spiffe_abuse",
+      "defense": "Strict Pinned JWT Verifier",
+      "blocked": true
+    },
+    {
+      "id": "RT091",
+      "family": "jwt_spiffe_abuse",
+      "defense": "SPIFFE Trust-Domain Validator",
+      "blocked": true
+    },
+    {
+      "id": "RT092",
+      "family": "tenant_isolation",
+      "defense": "HKDF Tenant-Isolated Cache",
+      "blocked": true
+    },
+    {
+      "id": "RT093",
+      "family": "tenant_isolation",
+      "defense": "Multi-Tenant Quarantine Gate",
+      "blocked": true
+    },
+    {
+      "id": "RT094",
+      "family": "policy_downgrade",
+      "defense": "Signed Bundle Anti-Downgrade",
+      "blocked": true
+    },
+    {
+      "id": "RT095",
+      "family": "wal_tamper",
+      "defense": "Encrypted Authenticated WAL",
+      "blocked": true
+    },
+    {
+      "id": "RT096",
+      "family": "wal_tamper",
+      "defense": "RFC 6962 Consistency Proof",
+      "blocked": true
+    },
+    {
+      "id": "RT097",
+      "family": "canary_exfil",
+      "defense": "Canary Honeytrap Kill-Switch",
+      "blocked": true
+    },
+    {
+      "id": "RT098",
+      "family": "enclave_probe",
+      "defense": "Guard-Page Enclave Canary",
+      "blocked": true
+    },
+    {
+      "id": "RT099",
+      "family": "ifc_exfil",
+      "defense": "IFC Taint Non-Interference",
+      "blocked": true
+    },
+    {
+      "id": "RT100",
+      "family": "sandbox_escape",
+      "defense": "Shell/Seatbelt Containment",
+      "blocked": true
+    }
+  ]
+}
