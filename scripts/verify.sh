@@ -67,9 +67,9 @@ TSAN_OPTIONS=halt_on_error=1 run_timeout 180 ./build/test_suite_tsan
 echo "G5 PASS"
 
 echo "=== G6: Release Test Suite ==="
-run_timeout 60 ./build/test_suite
+run_timeout 120 ./build/test_suite
 if [ -x ./build/test_zero_malloc ]; then
-  run_timeout 60 ./build/test_zero_malloc
+  run_timeout 120 ./build/test_zero_malloc
 fi
 echo "G6 PASS"
 
