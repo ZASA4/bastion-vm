@@ -71,6 +71,9 @@ run_timeout 120 ./build/test_suite
 if [ -x ./build/test_zero_malloc ]; then
   run_timeout 120 ./build/test_zero_malloc
 fi
+if [ -x ./build/test_dudect ]; then
+  run_timeout 60 ./build/test_dudect
+fi
 echo "G6 PASS"
 
 echo "=== G7: Python Runtime Tests (-W error) ==="

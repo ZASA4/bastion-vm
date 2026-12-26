@@ -47,7 +47,8 @@ class TestPhase6Parity(unittest.TestCase):
         for d in ("core", "runtime"):
             for ext in ("*.h", "*.hpp", "*.cpp", "*.c", "*.py"):
                 for f in (ROOT / d).rglob(ext):
-                    ln = sum(1 for _ in f.open("r", encoding="utf-8"))
+                    with f.open("r", encoding="utf-8") as fh:
+                        ln = sum(1 for _ in fh)
                     if ln > max_lines:
                         max_lines = ln
         self.assertLessEqual(max_lines, 255, f"max file lines {max_lines} > 255")

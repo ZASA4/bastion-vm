@@ -168,6 +168,7 @@ TEST_SRCS := core/tests/test_main.cpp \
 REL_LIB := $(BUILD_DIR)/libbastion_vm.$(LIB_EXT)
 REL_TEST := $(BUILD_DIR)/test_suite
 ZERO_MALLOC_TEST := $(BUILD_DIR)/test_zero_malloc
+DUDECT_TEST := $(BUILD_DIR)/test_dudect
 CLI_BIN := $(BUILD_DIR)/bastion-vm
 PROXY_BIN := $(BUILD_DIR)/bastion-proxy
 BENCH_BIN := $(BUILD_DIR)/bench_runner
@@ -180,7 +181,7 @@ all: release
 $(BUILD_DIR):
 	@mkdir -p $(BUILD_DIR)
 
-release: $(REL_LIB) $(REL_TEST) $(C11_TEST) $(ZERO_MALLOC_TEST) $(CLI_BIN) $(PROXY_BIN) $(BENCH_BIN)
+release: $(REL_LIB) $(REL_TEST) $(C11_TEST) $(ZERO_MALLOC_TEST) $(DUDECT_TEST) $(CLI_BIN) $(PROXY_BIN) $(BENCH_BIN)
 
 $(BENCH_BIN): core/bench/bench_runner.cpp core/bench/bench_json.hpp core/bench/bench_phase2.hpp $(REL_LIB) | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS_BASE) -O3 core/bench/bench_runner.cpp -L$(BUILD_DIR) -lbastion_vm -Wl,-rpath,@loader_path -Wl,-rpath,'$$ORIGIN' -o $@
@@ -193,6 +194,9 @@ $(PROXY_BIN): core/cli/proxy_main.cpp $(REL_LIB) | $(BUILD_DIR)
 
 $(ZERO_MALLOC_TEST): core/tests/test_zero_malloc.cpp $(REL_LIB) | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS_BASE) -O3 core/tests/test_zero_malloc.cpp -L$(BUILD_DIR) -lbastion_vm -Wl,-rpath,@loader_path -Wl,-rpath,'$$ORIGIN' -o $@
+
+$(DUDECT_TEST): core/tests/test_dudect_timing.cpp $(REL_LIB) | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS_BASE) -O3 core/tests/test_dudect_timing.cpp -L$(BUILD_DIR) -lbastion_vm -Wl,-rpath,@loader_path -Wl,-rpath,'$$ORIGIN' -o $@
 
 HDRS := $(wildcard core/include/*.h) $(wildcard core/crypto/*.hpp) $(wildcard core/firewall/*.hpp) $(wildcard core/pii/*.hpp) $(wildcard core/ledger/*.hpp) $(wildcard core/net/*.hpp) $(wildcard core/tests/*.hpp) $(wildcard core/bench/*.hpp)
 
