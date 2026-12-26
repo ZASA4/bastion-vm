@@ -91,6 +91,7 @@ int run_shadow_tests();
 int run_license_tests();
 int run_diff_fuzz_tests();
 int run_evo_fuzz_tests();
+int run_soak_tests();
 
 struct SuiteEntry {
   const char* name;
@@ -162,6 +163,7 @@ static const SuiteEntry kSuites[] = {
   {"license", run_license_tests},
   {"fuzz", run_diff_fuzz_tests},
   {"evo_fuzz", run_evo_fuzz_tests},
+  {"soak", run_soak_tests},
 };
 
 int main(int argc, char** argv) {
