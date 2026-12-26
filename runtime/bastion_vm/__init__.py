@@ -14,6 +14,11 @@ from .governance import CapabilityTokens, LicenseEngine, QuorumMultisig, ShadowR
 from .guardrails import PolicyHierarchy, SchemaLinearGuard, SSRFEgressGuard, TemporalMTL, WireParser
 from .ops import AuditLedger, CircuitBreaker, CoWTransaction, SubprocessSandbox
 from .sovereign import CanaryRollout, ClusterCRDT, DLPClassifier, PQC, SMTPolytopeProver, StartupPOST
+from .gov_enterprise import (
+    AesGcm, AstGuard, EnclaveMem, FixedDecimal,
+    I18nDeepGuard, JitVM, MlDsa65, ZkRangeProof,
+)
+from .gov_phase5 import CompliancePacks, SignedMetering
 from .security import (
     AnomalyGuard,
     BastionVM,
@@ -38,4 +43,6 @@ __all__ = [
     "IdempotencyCache", "SIEMExporter", "TemporalMTL", "PolicyHierarchy",
     "SchemaLinearGuard", "SSRFEgressGuard", "WireParser",
     "PQC", "StartupPOST", "ClusterCRDT", "CanaryRollout", "SMTPolytopeProver", "DLPClassifier",
+    "AesGcm", "MlDsa65", "ZkRangeProof", "EnclaveMem", "FixedDecimal",
+    "JitVM", "AstGuard", "I18nDeepGuard", "CompliancePacks", "SignedMetering",
 ]
