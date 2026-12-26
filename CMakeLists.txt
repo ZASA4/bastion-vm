@@ -70,6 +70,7 @@ set(BVM_LIB_SRCS
   core/ledger/encrypted_wal.cpp
   core/ledger/siem_exporter.cpp
   core/ledger/flight_recorder.cpp
+  core/ledger/continuous_auditor.cpp
   core/budget/circuit_breaker.cpp
   core/budget/idempotency_cache.cpp
   core/budget/signed_metering.cpp

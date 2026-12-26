@@ -6,6 +6,7 @@
 #include "bvm_anomaly.h"
 #include "bvm_arena.h"
 #include "bvm_ast_guard.h"
+#include "bvm_auditor.h"
 #include "bvm_auth.h"
 #include "bvm_budget.h"
 #include "bvm_bundle.h"

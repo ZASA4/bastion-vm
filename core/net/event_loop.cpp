@@ -104,7 +104,7 @@ void run_accept_loop(bvm_net_proxy_t* p) {
   ::epoll_ctl(ep, EPOLL_CTL_ADD, p->wake_pipe[0], &ev);
   struct epoll_event out[8]{};
   while (p->running.load(std::memory_order_acquire)) {
-    const int n = ::epoll_wait(ep, out, 8, -1);
+    const int n = ::epoll_wait(ep, out, 8, 100);
     if (n < 0) {
       if (errno == EINTR) continue;
       break;

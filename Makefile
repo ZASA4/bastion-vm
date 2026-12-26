@@ -81,6 +81,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/ledger/encrypted_wal.cpp \
   core/ledger/siem_exporter.cpp \
   core/ledger/flight_recorder.cpp \
+  core/ledger/continuous_auditor.cpp \
   core/budget/circuit_breaker.cpp \
   core/budget/idempotency_cache.cpp \
   core/budget/signed_metering.cpp \
@@ -156,6 +157,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_metering.cpp \
   core/tests/test_phase5_integration.cpp \
   core/tests/test_cpp_sdk.cpp \
+  core/tests/test_auditor.cpp \
   core/tests/test_budget.cpp \
   core/tests/test_anomaly.cpp \
   core/tests/test_shadow.cpp \

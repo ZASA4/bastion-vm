@@ -50,17 +50,18 @@ std::string sign_ed_hex(const bvm_net_proxy_t* p, const std::string& verdict, co
 }
 
 void send_ws_text(int fd, const char* data, size_t len) {
-  uint8_t hdr[10]{}; size_t hlen = 0;
-  hdr[0] = 0x81u;
-  if (len <= 125u) { hdr[1] = static_cast<uint8_t>(len); hlen = 2; }
-  else if (len <= 65535u) {
-    hdr[1] = 126u;
-    hdr[2] = static_cast<uint8_t>((len >> 8) & 0xffu);
-    hdr[3] = static_cast<uint8_t>(len & 0xffu);
-    hlen = 4;
+  std::string frame;
+  frame.reserve(len + 10u);
+  frame.push_back(static_cast<char>(0x81u));
+  if (len <= 125u) {
+    frame.push_back(static_cast<char>(len));
+  } else if (len <= 65535u) {
+    frame.push_back(static_cast<char>(126u));
+    frame.push_back(static_cast<char>((len >> 8) & 0xffu));
+    frame.push_back(static_cast<char>(len & 0xffu));
   } else return;
-  bvm_http::send_all(fd, reinterpret_cast<const char*>(hdr), hlen);
-  if (len > 0) bvm_http::send_all(fd, data, len);
+  if (len > 0) frame.append(data, len);
+  bvm_http::send_all(fd, frame.data(), frame.size());
 }
 
 }  // namespace

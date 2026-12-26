@@ -81,6 +81,7 @@ int run_hitl_tests();
 int run_metering_tests();
 int run_phase5_integration_tests();
 int run_cpp_sdk_tests();
+int run_auditor_tests();
 int run_canary_tests();
 int run_tx_tests();
 int run_ledger_tests();
@@ -150,6 +151,7 @@ static const SuiteEntry kSuites[] = {
   {"metering", run_metering_tests},
   {"phase5", run_phase5_integration_tests},
   {"cpp_sdk", run_cpp_sdk_tests},
+  {"auditor", run_auditor_tests},
   {"canary", run_canary_tests},
   {"tx", run_tx_tests},
   {"ledger", run_ledger_tests},
