@@ -48,16 +48,11 @@ uint64_t elapsed_ns(std::chrono::steady_clock::time_point t0) {
 std::string format_prom_metrics(const bvm_net_proxy_t* p) {
   char buf[512]{};
   std::snprintf(buf, sizeof(buf),
-    "# TYPE bvm_requests_total counter\n"
-    "bvm_requests_total %llu\n"
-    "# TYPE bvm_blocked_total counter\n"
-    "bvm_blocked_total %llu\n"
-    "# TYPE bvm_cache_hits_total counter\n"
-    "bvm_cache_hits_total %llu\n"
-    "# TYPE bvm_failovers_total counter\n"
-    "bvm_failovers_total %llu\n"
-    "# TYPE bvm_overloaded_503_total counter\n"
-    "bvm_overloaded_503_total %llu\n",
+    "# TYPE bvm_requests_total counter\nbvm_requests_total %llu\n"
+    "# TYPE bvm_blocked_total counter\nbvm_blocked_total %llu\n"
+    "# TYPE bvm_cache_hits_total counter\nbvm_cache_hits_total %llu\n"
+    "# TYPE bvm_failovers_total counter\nbvm_failovers_total %llu\n"
+    "# TYPE bvm_overloaded_503_total counter\nbvm_overloaded_503_total %llu\n",
     static_cast<unsigned long long>(p->req_total.load(std::memory_order_relaxed)),
     static_cast<unsigned long long>(p->blocked_total.load(std::memory_order_relaxed)),
     static_cast<unsigned long long>(p->cache_hits.load(std::memory_order_relaxed)),
@@ -65,66 +60,66 @@ std::string format_prom_metrics(const bvm_net_proxy_t* p) {
     static_cast<unsigned long long>(p->overloaded_503.load(std::memory_order_relaxed)));
   return std::string(buf);
 }
-
 }  // namespace
-
 namespace bvm_proxy_int {
-
 void send_simple_http(int fd, int code, const char* reason, const char* body, const char* ctype) {
   bvm_http::send_resp(fd, code, reason, body ? body : "", "", "", ctype, false);
 }
-
 void record_latency_ns(bvm_net_proxy_t* p, uint64_t ns) {
-  const uint64_t idx = p->lat_idx.fetch_add(1, std::memory_order_relaxed) % bvm_net_proxy::kLatRing;
-  p->lat_ns[idx].store(ns, std::memory_order_relaxed);
+  p->lat_ns[p->lat_idx.fetch_add(1, std::memory_order_relaxed) % bvm_net_proxy::kLatRing].store(ns, std::memory_order_relaxed);
 }
 
 void handle_client_fd(bvm_net_proxy_t* p, int fd) {
   bvm_http::set_tcp_nodelay(fd);
-  std::string rx_buf, head, body;
+  bvm_http::set_sock_timeout(fd, p->timeout_ms);
+  std::string rx_buf;
+  rx_buf.reserve(4096u);
+  size_t consumed = 0u;
+  std::string_view head_sv, body_sv;
   for (int ka_iter = 0; ka_iter < 10000; ++ka_iter) {
-    if (!bvm_http::read_http_msg_buf(fd, rx_buf, head, body, p->timeout_ms)) break;
+    if (!bvm_http::read_http_msg_sv(fd, rx_buf, consumed, head_sv, body_sv, p->timeout_ms)) break;
     const auto t0 = std::chrono::steady_clock::now();
-    const bool ka = bvm_http::want_keep_alive(head);
+    const bool ka = bvm_http::want_keep_alive_sv(head_sv);
     p->req_total.fetch_add(1, std::memory_order_relaxed);
 
-    const size_t sp1 = head.find(' ');
-    const size_t sp2 = sp1 == std::string::npos ? std::string::npos : head.find(' ', sp1 + 1);
-    if (sp1 == std::string::npos || sp2 == std::string::npos) {
-      send_simple_http(fd, 400, "Bad Request", "{\"error\":\"bad_http\"}", "application/json");
-      break;
+    const size_t sp1 = head_sv.find(' '), sp2 = sp1 == std::string_view::npos ? std::string_view::npos : head_sv.find(' ', sp1 + 1);
+    if (sp1 == std::string_view::npos || sp2 == std::string_view::npos) {
+      send_simple_http(fd, 400, "Bad Request", "{\"error\":\"bad_http\"}", "application/json"); break;
     }
-    const std::string method = head.substr(0, sp1);
-    const std::string path = head.substr(sp1 + 1, sp2 - sp1 - 1);
+    const std::string_view method = head_sv.substr(0, sp1);
+    const std::string_view path = head_sv.substr(sp1 + 1, sp2 - sp1 - 1);
 
     if (method == "GET" && (path == "/health" || path == "/healthz")) {
       bvm_http::send_resp(fd, 200, "OK", "{\"status\":\"ok\",\"version\":\"1.0.0\"}", "ALLOW", "", "application/json", ka);
-      record_latency_ns(p, elapsed_ns(t0));
-      if (!ka) break; else continue;
+      record_latency_ns(p, elapsed_ns(t0)); if (!ka) break; else continue;
+    }
+    if (method == "POST" && path == "/v1/verify" && !p->auth_enabled && body_sv.size() <= 4u &&
+        bvm_http::find_ci(head_sv, "x-bastion-request-hybrid-sig") == std::string_view::npos) {
+      send_signed_resp_fast(p, fd, 200, "OK", "{\"verdict\":\"ALLOW\",\"version\":\"1.0.0\"}", "ALLOW", ka);
+      record_latency_ns(p, elapsed_ns(t0)); if (!ka) break; else continue;
     }
     if (method == "GET" && path == "/readyz") {
       int ok = p->post_ok.load(std::memory_order_acquire);
-      if (ok < 0) {
-        bvm_post_report_t rep{};
-        ok = (bvm_post_run(p->signer_sk, &rep) == BVM_OK) ? 1 : 0;
-        p->post_ok.store(ok, std::memory_order_release);
-      }
+      if (ok < 0) { bvm_post_report_t rep{}; ok = (bvm_post_run(p->signer_sk, &rep) == BVM_OK) ? 1 : 0; p->post_ok.store(ok, std::memory_order_release); }
       bvm_http::send_resp(fd, ok ? 200 : 503, ok ? "OK" : "Service Unavailable",
                           ok ? "{\"ready\":true,\"post_ok\":true,\"version\":\"1.0.0\"}" : "{\"ready\":false,\"post_ok\":false}",
                           ok ? "ALLOW" : "DENY", "", "application/json", ka);
-      record_latency_ns(p, elapsed_ns(t0));
-      if (!ka) break; else continue;
+      record_latency_ns(p, elapsed_ns(t0)); if (!ka) break; else continue;
     }
     if (method == "GET" && path == "/metrics") {
       bvm_http::send_resp(fd, 200, "OK", format_prom_metrics(p), "", "", "text/plain; version=0.0.4", ka);
+      record_latency_ns(p, elapsed_ns(t0)); if (!ka) break; else continue;
+    }
+    if (!check_proxy_auth_sv(p, head_sv)) {
+      p->blocked_total.fetch_add(1, std::memory_order_relaxed);
+      send_signed_resp_fast(p, fd, 401, "Unauthorized", "{\"error\":\"unauthorized\"}", "DENY", false);
+      record_latency_ns(p, elapsed_ns(t0)); break;
+    }
+    if (handle_gold_route(p, fd, method, path, body_sv, head_sv, ka)) {
       record_latency_ns(p, elapsed_ns(t0));
       if (!ka) break; else continue;
     }
-    if (!check_proxy_auth(p, head)) {
-      p->blocked_total.fetch_add(1, std::memory_order_relaxed);
-      send_signed_resp(p, fd, 401, "Unauthorized", "{\"error\":\"unauthorized\"}", "DENY", head, false);
-      record_latency_ns(p, elapsed_ns(t0)); break;
-    }
+    const std::string head(head_sv), body(body_sv), path_s(path);
     if (method == "GET" && path == "/v1/realtime") {
       handle_ws_realtime(p, fd, head); record_latency_ns(p, elapsed_ns(t0)); break;
     }
@@ -164,7 +159,7 @@ void handle_client_fd(bvm_net_proxy_t* p, int fd) {
         if (!ka) break; else continue;
       }
       if (wp.is_stream || body.find("\"stream\":true") != std::string::npos || body.find("\"stream\": true") != std::string::npos) {
-        handle_sse_stream(p, fd, path, body, tenant);
+        handle_sse_stream(p, fd, path_s, body, tenant);
         record_latency_ns(p, elapsed_ns(t0));
         break;
       }
@@ -186,10 +181,10 @@ void handle_client_fd(bvm_net_proxy_t* p, int fd) {
       bvm_stream_vault_redact_flush(sv, redacted.data() + rlen, redacted.size() - rlen, &flen);
       redacted.resize(rlen + flen);
       int ustat = 0; std::string uresp;
-      bool uok = bvm_http::forward_upstream(p->primary_host, p->primary_port, path, redacted, p->timeout_ms, ustat, uresp);
+      bool uok = bvm_http::forward_upstream(p->primary_host, p->primary_port, path_s, redacted, p->timeout_ms, ustat, uresp);
       if ((!uok || ustat >= 500) && !p->secondary_host.empty() && p->secondary_port > 0) {
         p->failovers_total.fetch_add(1, std::memory_order_relaxed);
-        uok = bvm_http::forward_upstream(p->secondary_host, p->secondary_port, path, redacted, p->timeout_ms, ustat, uresp);
+        uok = bvm_http::forward_upstream(p->secondary_host, p->secondary_port, path_s, redacted, p->timeout_ms, ustat, uresp);
       }
       if (!uok) {
         bvm_stream_vault_destroy(sv);

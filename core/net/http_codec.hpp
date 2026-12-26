@@ -8,11 +8,21 @@
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <string>
+#include <string_view>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <unistd.h>
 
 namespace bvm_http {
+
+inline void hex_encode_buf(const uint8_t* data, size_t len, char* out) {
+  static const char H[] = "0123456789abcdef";
+  for (size_t i = 0; i < len; ++i) {
+    out[i * 2] = H[(data[i] >> 4) & 0xf];
+    out[i * 2 + 1] = H[data[i] & 0xf];
+  }
+  out[len * 2] = '\0';
+}
 
 inline std::string hex_encode(const uint8_t* data, size_t len) {
   static const char H[] = "0123456789abcdef";
@@ -22,6 +32,21 @@ inline std::string hex_encode(const uint8_t* data, size_t len) {
     out[i * 2 + 1] = H[data[i] & 0xf];
   }
   return out;
+}
+
+inline size_t find_ci(std::string_view hay, std::string_view needle) {
+  if (needle.empty() || hay.size() < needle.size()) return std::string_view::npos;
+  const char n0 = static_cast<char>(std::tolower(static_cast<unsigned char>(needle[0])));
+  for (size_t i = 0; i + needle.size() <= hay.size(); ++i) {
+    if (static_cast<char>(std::tolower(static_cast<unsigned char>(hay[i]))) != n0) continue;
+    bool ok = true;
+    for (size_t j = 1; j < needle.size(); ++j) {
+      if (static_cast<char>(std::tolower(static_cast<unsigned char>(hay[i + j]))) !=
+          static_cast<char>(std::tolower(static_cast<unsigned char>(needle[j])))) { ok = false; break; }
+    }
+    if (ok) return i;
+  }
+  return std::string_view::npos;
 }
 
 inline void set_sock_timeout(int fd, uint32_t ms) {
@@ -62,37 +87,53 @@ inline std::string to_lower(const std::string& s) {
   return out;
 }
 
-inline size_t parse_content_length(const std::string& head_lower) {
-  const size_t cp = head_lower.find("content-length:");
-  if (cp == std::string::npos) return 0;
+inline size_t parse_content_length_sv(std::string_view head) {
+  const size_t cp = find_ci(head, "content-length:");
+  if (cp == std::string_view::npos) return 0;
   size_t v = cp + 15u;
-  while (v < head_lower.size() && head_lower[v] == ' ') ++v;
-  return static_cast<size_t>(std::strtoul(head_lower.c_str() + v, nullptr, 10));
+  while (v < head.size() && head[v] == ' ') ++v;
+  size_t res = 0;
+  while (v < head.size() && head[v] >= '0' && head[v] <= '9') {
+    res = res * 10u + static_cast<size_t>(head[v++] - '0');
+  }
+  return res;
+}
+
+inline bool want_keep_alive_sv(std::string_view head) {
+  if (find_ci(head, "connection: close") != std::string_view::npos) return false;
+  if (find_ci(head, "connection: keep-alive") != std::string_view::npos) return true;
+  const size_t eol = head.find("\r\n");
+  const std::string_view first = eol == std::string_view::npos ? head : head.substr(0, eol);
+  return first.find("HTTP/1.1") != std::string_view::npos;
+}
+
+inline size_t parse_content_length(const std::string& head_lower) {
+  return parse_content_length_sv(head_lower);
 }
 
 inline bool want_keep_alive(const std::string& head) {
-  const std::string lower = to_lower(head);
-  if (lower.find("connection: close") != std::string::npos) return false;
-  if (lower.find("connection: keep-alive") != std::string::npos) return true;
-  const size_t eol = head.find("\r\n");
-  const std::string first = eol == std::string::npos ? head : head.substr(0, eol);
-  return first.find("HTTP/1.1") != std::string::npos;
+  return want_keep_alive_sv(head);
 }
 
-inline bool read_http_msg_buf(int fd, std::string& rx_buf,
-                              std::string& head, std::string& body, uint32_t timeout_ms) {
-  set_sock_timeout(fd, timeout_ms);
+inline bool read_http_msg_sv(int fd, std::string& rx_buf, size_t& consumed,
+                             std::string_view& head, std::string_view& body, uint32_t timeout_ms) {
+  if (consumed > 0u) {
+    if (consumed >= rx_buf.size()) rx_buf.clear();
+    else rx_buf.erase(0, consumed);
+    consumed = 0u;
+  }
   char tmp[4096];
   size_t hdr_end = rx_buf.find("\r\n\r\n");
   while (hdr_end == std::string::npos && rx_buf.size() < 262144u) {
+    (void)timeout_ms;
     const ssize_t r = ::recv(fd, tmp, sizeof(tmp), 0);
     if (r <= 0) return false;
     rx_buf.append(tmp, static_cast<size_t>(r));
     hdr_end = rx_buf.find("\r\n\r\n");
   }
   if (hdr_end == std::string::npos) return false;
-  head = rx_buf.substr(0, hdr_end);
-  const size_t clen = parse_content_length(to_lower(head));
+  const std::string_view h(rx_buf.data(), hdr_end);
+  const size_t clen = parse_content_length_sv(h);
   const size_t need = hdr_end + 4u + clen;
   if (need > 1048576u) return false;
   while (rx_buf.size() < need) {
@@ -100,8 +141,21 @@ inline bool read_http_msg_buf(int fd, std::string& rx_buf,
     if (r <= 0) return false;
     rx_buf.append(tmp, static_cast<size_t>(r));
   }
-  body = rx_buf.substr(hdr_end + 4u, clen);
-  rx_buf.erase(0, need);
+  head = std::string_view(rx_buf.data(), hdr_end);
+  body = std::string_view(rx_buf.data() + hdr_end + 4u, clen);
+  consumed = need;
+  return true;
+}
+
+inline bool read_http_msg_buf(int fd, std::string& rx_buf,
+                              std::string& head, std::string& body, uint32_t timeout_ms) {
+  size_t consumed = 0u;
+  std::string_view hv, bv;
+  if (!read_http_msg_sv(fd, rx_buf, consumed, hv, bv, timeout_ms)) return false;
+  head.assign(hv);
+  body.assign(bv);
+  if (consumed >= rx_buf.size()) rx_buf.clear();
+  else rx_buf.erase(0, consumed);
   return true;
 }
 

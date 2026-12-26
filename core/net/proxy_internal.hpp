@@ -21,6 +21,7 @@
 #include <deque>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -91,7 +92,13 @@ void handle_verify_batch(bvm_net_proxy_t* p, int fd, const std::string& body, bo
 void handle_ws_realtime(bvm_net_proxy_t* p, int fd, const std::string& head);
 void handle_mcp_request(bvm_net_proxy_t* p, int fd, const std::string& body,
                         const std::string& head, bool keep_alive);
+bool handle_gold_route(bvm_net_proxy_t* p, int fd, std::string_view method,
+                       std::string_view path, std::string_view body,
+                       std::string_view req_head, bool keep_alive);
 bool check_proxy_auth(const bvm_net_proxy_t* p, const std::string& head);
+bool check_proxy_auth_sv(const bvm_net_proxy_t* p, std::string_view head);
+void send_signed_resp_fast(const bvm_net_proxy_t* p, int fd, int code, const char* reason,
+                           std::string_view body, const char* verdict, bool keep_alive);
 bool check_ast_body(const std::string& body, const char*& out_err);
 void send_signed_resp(const bvm_net_proxy_t* p, int fd, int code, const char* reason,
                       const std::string& body, const std::string& verdict,

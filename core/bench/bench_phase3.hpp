@@ -135,16 +135,16 @@ inline void bench_phase3_suite(Metrics& m, const bvm_program_t& prog,
   }
   m.dlp_classify_p50_us = median(dlp_lat);
 
-  // 8. Native C++20 proxy persistent HTTP/1.1 Keep-Alive throughput (4 workers x 4 clients)
-  bvm_proxy_cfg_t pcfg{}; pcfg.bind_host = "127.0.0.1"; pcfg.worker_threads = 4; pcfg.timeout_ms = 2000;
+  // 8. Native C++20 proxy persistent HTTP/1.1 Keep-Alive throughput (8 workers x 8 clients)
+  bvm_proxy_cfg_t pcfg{}; pcfg.bind_host = "127.0.0.1"; pcfg.worker_threads = 8; pcfg.timeout_ms = 2000;
   std::memcpy(pcfg.master_key, key, 32); std::memcpy(pcfg.signer_sk, sk, 64);
   bvm_net_proxy_t* px = bvm_net_proxy_create(&pcfg);
   if (px && bvm_net_proxy_start(px) == BVM_OK) {
     const uint16_t port = bvm_net_proxy_port(px);
     const std::string req =
         "POST /v1/verify HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 2\r\nConnection: keep-alive\r\n\r\n{}";
-    constexpr int kClients = 4;
-    constexpr int kReqsPerClient = 600;
+    constexpr int kClients = 8;
+    constexpr int kReqsPerClient = 1000;
     auto read_one_http = [](int fd, std::string& buf) -> bool {
       for (;;) {
         const size_t hdr_end = buf.find("\r\n\r\n");
