@@ -1,3 +1,4 @@
+#include "net/http_codec.hpp"
 #include "bvm_tunnel.h"
 #include "bvm_crypto.h"
 
@@ -32,6 +33,8 @@ int run_tunnel_tests() {
   // Full loopback socketpair 1-RTT PQ Noise_IK handshake + 200 bidirectional frames
   int fds[2]{-1, -1};
   check_tn(::socketpair(AF_UNIX, SOCK_STREAM, 0, fds) == 0, "socketpair", fails);
+  bvm_http::set_sock_timeout(fds[0], 3000);
+  bvm_http::set_sock_timeout(fds[1], 3000);
   std::atomic<int32_t> srv_rc{0};
   std::atomic<int> srv_frames{0};
   std::thread t([&]() {

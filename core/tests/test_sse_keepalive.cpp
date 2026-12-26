@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstring>
 #include <netinet/in.h>
+#include <poll.h>
 #include <string>
 #include <sys/socket.h>
 #include <thread>
@@ -23,6 +24,7 @@ int connect_local(uint16_t port) {
   const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
   if (fd < 0) return -1;
   bvm_http::set_tcp_nodelay(fd);
+  bvm_http::set_sock_timeout(fd, 3000);
   struct sockaddr_in a{};
   a.sin_family = AF_INET;
   a.sin_port = htons(port);
@@ -72,8 +74,11 @@ int run_sse_keepalive_tests() {
   std::atomic<int> served{0};
   std::thread uth([&]() {
     for (int c = 0; c < 2; ++c) {
+      struct pollfd pfd{ulisten, POLLIN, 0};
+      if (::poll(&pfd, 1, 3000) <= 0) break;
       const int cfd = ::accept(ulisten, nullptr, nullptr);
       if (cfd < 0) break;
+      bvm_http::set_sock_timeout(cfd, 3000);
       std::string hd, bd;
       bvm_http::read_http_msg(cfd, hd, bd, 2000);
       const char* hdr = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n";

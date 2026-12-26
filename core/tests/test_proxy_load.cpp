@@ -1,3 +1,4 @@
+#include "net/http_codec.hpp"
 #include "bvm_net_proxy.h"
 #include "bvm_crypto.h"
 
@@ -48,6 +49,7 @@ struct EchoUpstream {
         if (::poll(&pfd, 1, 50) <= 0) continue;
         const int c = ::accept(lfd, nullptr, nullptr);
         if (c < 0) continue;
+        bvm_http::set_sock_timeout(c, 3000);
         std::string raw;
         char buf[2048];
         for (;;) {
@@ -65,7 +67,7 @@ struct EchoUpstream {
               o << "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
                 << rb.size() << "\r\nConnection: close\r\n\r\n" << rb;
               const std::string s = o.str();
-              ::send(c, s.data(), s.size(), 0);
+              bvm_http::send_all(c, s.data(), s.size());
               break;
             }
           }
@@ -85,6 +87,7 @@ struct EchoUpstream {
 std::string send_http(uint16_t port, const char* path, const std::string& body) {
   const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
   if (fd < 0) return "";
+  bvm_http::set_sock_timeout(fd, 3000);
   struct sockaddr_in a{};
   a.sin_family = AF_INET;
   a.sin_port = htons(port);
@@ -94,7 +97,7 @@ std::string send_http(uint16_t port, const char* path, const std::string& body) 
   o << "POST " << path << " HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\n"
     << "Content-Length: " << body.size() << "\r\nConnection: close\r\n\r\n" << body;
   const std::string req = o.str();
-  ::send(fd, req.data(), req.size(), 0);
+  bvm_http::send_all(fd, req.data(), req.size());
   std::string out;
   char buf[2048];
   for (;;) {

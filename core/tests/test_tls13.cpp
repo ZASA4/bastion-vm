@@ -1,3 +1,4 @@
+#include "net/http_codec.hpp"
 #include "bvm_tls13.h"
 #include "bvm_crypto.h"
 
@@ -6,6 +7,7 @@
 #include <cstdio>
 #include <cstring>
 #include <netinet/in.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <thread>
 #include <unistd.h>
@@ -37,7 +39,11 @@ void run_suite_test(uint16_t suite, int& fails) {
 
   std::atomic<int> sfails{0};
   std::thread sth([&]() {
+    struct pollfd pfd{lfd, POLLIN, 0};
+    if (::poll(&pfd, 1, 3000) <= 0) { sfails.fetch_add(1); return; }
     const int sfd = ::accept(lfd, nullptr, nullptr);
+    if (sfd < 0) { sfails.fetch_add(1); return; }
+    bvm_http::set_sock_timeout(sfd, 3000);
     bvm_tls13_conn_t* srv = bvm_tls13_create(&scfg);
     if (bvm_tls13_handshake_server(srv, sfd) != BVM_OK) { sfails.fetch_add(1); }
     else {
@@ -54,6 +60,7 @@ void run_suite_test(uint16_t suite, int& fails) {
   });
 
   const int cfd = ::socket(AF_INET, SOCK_STREAM, 0);
+  bvm_http::set_sock_timeout(cfd, 3000);
   chk_t13(::connect(cfd, reinterpret_cast<struct sockaddr*>(&a), sizeof(a)) == 0, "connect", fails);
   bvm_tls13_conn_t* cli = bvm_tls13_create(&ccfg);
   chk_t13(bvm_tls13_handshake_client(cli, cfd) == BVM_OK, "client handshake", fails);
@@ -106,12 +113,17 @@ int run_tls13_tests() {
   socklen_t al = sizeof(a); ::getsockname(lfd, reinterpret_cast<struct sockaddr*>(&a), &al);
   ::listen(lfd, 2);
   std::thread sth([&]() {
+    struct pollfd pfd{lfd, POLLIN, 0};
+    if (::poll(&pfd, 1, 3000) <= 0) return;
     const int sfd = ::accept(lfd, nullptr, nullptr);
+    if (sfd < 0) return;
+    bvm_http::set_sock_timeout(sfd, 3000);
     bvm_tls13_conn_t* srv = bvm_tls13_create(&scfg);
     bvm_tls13_handshake_server(srv, sfd);
     bvm_tls13_destroy(srv); ::close(sfd);
   });
   const int cfd = ::socket(AF_INET, SOCK_STREAM, 0);
+  bvm_http::set_sock_timeout(cfd, 3000);
   ::connect(cfd, reinterpret_cast<struct sockaddr*>(&a), sizeof(a));
   bvm_tls13_conn_t* cli = bvm_tls13_create(&ccfg);
   chk_t13(bvm_tls13_handshake_client(cli, cfd) == BVM_ERR_AUTH_FAIL, "mitm wrong key rejected", fails);

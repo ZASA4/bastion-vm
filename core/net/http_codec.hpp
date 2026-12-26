@@ -42,9 +42,14 @@ inline void set_tcp_nodelay(int fd) {
 }
 
 inline bool send_all(int fd, const char* data, size_t len) {
+#ifdef MSG_NOSIGNAL
+  const int flags = MSG_NOSIGNAL;
+#else
+  const int flags = 0;
+#endif
   size_t off = 0;
   while (off < len) {
-    const ssize_t w = ::send(fd, data + off, len - off, 0);
+    const ssize_t w = ::send(fd, data + off, len - off, flags);
     if (w <= 0) return false;
     off += static_cast<size_t>(w);
   }
