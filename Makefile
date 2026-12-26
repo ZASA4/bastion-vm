@@ -43,6 +43,8 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/crypto/startup_post.cpp \
   core/vm/policy_compiler.cpp \
   core/vm/register_vm.cpp \
+  core/vm/fixed_decimal_vm.cpp \
+  core/vm/jit_compiler.cpp \
   core/vm/policy_bundle.cpp \
   core/vm/policy_prover.cpp \
   core/vm/temporal_ltl.cpp \
@@ -92,6 +94,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_rollout.cpp \
   core/tests/test_smt_prover.cpp \
   core/tests/test_vm.cpp \
+  core/tests/test_jit_vm.cpp \
   core/tests/test_bundle.cpp \
   core/tests/test_prover.cpp \
   core/tests/test_ifc.cpp \
