@@ -56,6 +56,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/firewall/injection_guard.cpp \
   core/firewall/sql_ast_guard.cpp \
   core/firewall/shell_ast_guard.cpp \
+  core/firewall/i18n_homoglyph.cpp \
   core/firewall/schema_linear_guard.cpp \
   core/firewall/ssrf_egress.cpp \
   core/wire/provider_parser.cpp \
@@ -65,6 +66,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/pii/encrypted_vault.cpp \
   core/pii/stream_vault.cpp \
   core/pii/dlp_classifier.cpp \
+  core/pii/deep_unpacker.cpp \
   core/firewall/canary_killswitch.cpp \
   core/tx/cow_transaction.cpp \
   core/tx/subprocess_sandbox.cpp \
@@ -106,6 +108,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_auth.cpp \
   core/tests/test_injection.cpp \
   core/tests/test_ast_guard.cpp \
+  core/tests/test_i18n_deep.cpp \
   core/tests/test_caps.cpp \
   core/tests/test_quorum.cpp \
   core/tests/test_vault.cpp \
