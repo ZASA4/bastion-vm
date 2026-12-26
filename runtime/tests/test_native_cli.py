@@ -38,6 +38,14 @@ class TestNativeAndPythonCLI(unittest.TestCase):
         self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--pqc-demo"], capture_output=True, text=True, check=True).stdout)["pqc_hybrid_kem_verified"])
         self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--smt-equiv"], capture_output=True, text=True, check=True).stdout)["smt_counterexample_found"])
         self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--dlp-scan", "DROP TABLE users; --"], capture_output=True, text=True, check=True).stdout)["blocked"])
+        self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--post-full"], capture_output=True, text=True, check=True).stdout)["post_full_passed"])
+        self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--zk-demo"], capture_output=True, text=True, check=True).stdout)["zk_range_verified"])
+        self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--jit-bench"], capture_output=True, text=True, check=True).stdout)["equivalent"])
+        for pk in ("pci", "hipaa", "cnsa2", "eu_ai"):
+            self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--compliance-check", pk], capture_output=True, text=True, check=True).stdout)["conflict_free"])
+        self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--dst-quick"], capture_output=True, text=True, check=True).stdout)["dst_quick_ok"])
+        self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--forensic-verify"], capture_output=True, text=True, check=True).stdout)["forensic_verified"])
+        self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--tls-serve"], capture_output=True, text=True, check=True).stdout)["tls13_proxy_ready"])
 
         with tempfile.TemporaryDirectory() as tmp:
             pa = os.path.join(tmp, "a.pol")

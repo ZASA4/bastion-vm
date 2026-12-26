@@ -1,5 +1,6 @@
 #include "bastion_vm.h"
 #include "cli/cli_cmds.hpp"
+#include "cli/cli_cmds_apex.hpp"
 
 #include <cstdio>
 #include <cstdlib>
@@ -93,13 +94,21 @@ int main(int argc, char** argv) {
                  "Usage: bastion-vm --version|--self-test|--eval-policy|--diff-policy|"
                  "--verify-ledger|--verify-license|--check-temporal|--check-ssrf|"
                  "--verify-bundle|--verify-consistency|--shamir-demo|--serve-native|"
-                 "--post|--pqc-demo|--smt-equiv|--dlp-scan\n");
+                 "--post|--pqc-demo|--smt-equiv|--dlp-scan|--post-full|--zk-demo|"
+                 "--jit-bench|--compliance-check|--dst-quick|--forensic-verify|--tls-serve\n");
     return 1;
   }
   const std::string cmd(argv[1]);
   if (cmd == "--version") { std::printf("bastion-vm v%s\n", bvm_version()); return 0; }
   if (cmd == "--self-test") return run_self_test();
   if (cmd == "--post") return bvm_cli::cmd_post();
+  if (cmd == "--post-full") return bvm_cli::cmd_post_full();
+  if (cmd == "--zk-demo") return bvm_cli::cmd_zk_demo();
+  if (cmd == "--jit-bench") return bvm_cli::cmd_jit_bench();
+  if (cmd == "--compliance-check" && argc >= 3) return bvm_cli::cmd_compliance_check(argv[2]);
+  if (cmd == "--dst-quick") return bvm_cli::cmd_dst_quick();
+  if (cmd == "--forensic-verify") return bvm_cli::cmd_forensic_verify();
+  if (cmd == "--tls-serve") return bvm_cli::cmd_tls_serve_probe();
   if (cmd == "--pqc-demo") return bvm_cli::cmd_pqc_demo();
   if (cmd == "--smt-equiv") return bvm_cli::cmd_smt_equiv();
   if (cmd == "--dlp-scan" && argc >= 3) return bvm_cli::cmd_dlp_scan(argv[2]);
