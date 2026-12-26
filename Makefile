@@ -77,6 +77,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/net/reactor_pool.cpp \
   core/net/pq_noise_tunnel.cpp \
   core/net/pq_tunnel_io.cpp \
+  core/net/tls13_engine.cpp \
   core/net/cluster_gossip.cpp \
   core/firewall/anomaly_guard.cpp \
   core/vm/shadow_replay.cpp \
@@ -89,6 +90,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_mldsa.cpp \
   core/tests/test_zk_proof.cpp \
   core/tests/test_tunnel.cpp \
+  core/tests/test_tls13.cpp \
   core/tests/test_post.cpp \
   core/tests/test_cluster.cpp \
   core/tests/test_rollout.cpp \

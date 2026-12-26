@@ -32,6 +32,7 @@ int run_pqc_tests();
 int run_mldsa_tests();
 int run_zk_proof_tests();
 int run_tunnel_tests();
+int run_tls13_tests();
 int run_post_tests();
 int run_cluster_tests();
 int run_rollout_tests();
@@ -95,6 +96,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "tunnel") {
     g_failures += run_tunnel_tests();
+  }
+  if (filter.empty() || filter == "tls13") {
+    g_failures += run_tls13_tests();
   }
   if (filter.empty() || filter == "post") {
     g_failures += run_post_tests();
