@@ -135,12 +135,15 @@ BVM_API int32_t bvm_mldsa65_sign_derand(const uint8_t* msg, size_t msg_len,
   Poly y[kL], z[kL], w1[kK], w0[kK], h[kK];
   uint8_t w1_buf[kK * 128]{};
   for (int iter = 0; iter < 512; ++iter) {
-    for (size_t i = 0; i < kL; ++i) poly_uniform_gamma1(y[i], rhoprime, nonce++);
+    Poly yhat[kL];
+    for (size_t i = 0; i < kL; ++i) {
+      poly_uniform_gamma1(y[i], rhoprime, nonce++);
+      yhat[i] = y[i]; ntt(yhat[i]);
+    }
     for (size_t i = 0; i < kK; ++i) {
       Poly acc{};
       for (size_t j = 0; j < kL; ++j) {
-        Poly yj = y[j]; ntt(yj);
-        Poly tmp; poly_pointwise_mont(tmp, mat[i][j], yj);
+        Poly tmp; poly_pointwise_mont(tmp, mat[i][j], yhat[j]);
         poly_add(acc, acc, tmp);
       }
       poly_reduce(acc); inv_ntt_tomont(acc); poly_caddq(acc);

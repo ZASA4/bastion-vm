@@ -132,6 +132,51 @@ int32_t gcm_crypt_impl(bool use_hw, bool encrypt, const uint8_t key[32], const u
   };
   ghash_bytes(aad, aad_len);
   size_t off = 0;
+#if BVM_HAVE_ARM_AES_PMULL
+  if (use_hw && len >= 16u) {
+    uint8x16_t yv = vld1q_u8(y);
+    while (off + 64u <= len) {
+      uint8x16_t c0, c1, c2, c3;
+      inc32(cb); c0 = vld1q_u8(cb);
+      inc32(cb); c1 = vld1q_u8(cb);
+      inc32(cb); c2 = vld1q_u8(cb);
+      inc32(cb); c3 = vld1q_u8(cb);
+      for (int r = 0; r < 13; ++r) {
+        const uint8x16_t rk_r = rkv[r];
+        c0 = vaesmcq_u8(vaeseq_u8(c0, rk_r));
+        c1 = vaesmcq_u8(vaeseq_u8(c1, rk_r));
+        c2 = vaesmcq_u8(vaeseq_u8(c2, rk_r));
+        c3 = vaesmcq_u8(vaeseq_u8(c3, rk_r));
+      }
+      const uint8x16_t rk13 = rkv[13], rk14 = rkv[14];
+      const uint8x16_t k0 = veorq_u8(vaeseq_u8(c0, rk13), rk14);
+      const uint8x16_t k1 = veorq_u8(vaeseq_u8(c1, rk13), rk14);
+      const uint8x16_t k2 = veorq_u8(vaeseq_u8(c2, rk13), rk14);
+      const uint8x16_t k3 = veorq_u8(vaeseq_u8(c3, rk13), rk14);
+      const uint8x16_t i0 = vld1q_u8(in + off), i1 = vld1q_u8(in + off + 16);
+      const uint8x16_t i2 = vld1q_u8(in + off + 32), i3 = vld1q_u8(in + off + 48);
+      const uint8x16_t o0 = veorq_u8(i0, k0), o1 = veorq_u8(i1, k1);
+      const uint8x16_t o2 = veorq_u8(i2, k2), o3 = veorq_u8(i3, k3);
+      vst1q_u8(out + off, o0); vst1q_u8(out + off + 16, o1);
+      vst1q_u8(out + off + 32, o2); vst1q_u8(out + off + 48, o3);
+      yv = veorq_u8(yv, encrypt ? o0 : i0); ghash_hw_mul(yv, hv);
+      yv = veorq_u8(yv, encrypt ? o1 : i1); ghash_hw_mul(yv, hv);
+      yv = veorq_u8(yv, encrypt ? o2 : i2); ghash_hw_mul(yv, hv);
+      yv = veorq_u8(yv, encrypt ? o3 : i3); ghash_hw_mul(yv, hv);
+      off += 64u;
+    }
+    while (off + 16u <= len) {
+      inc32(cb);
+      const uint8x16_t k0 = aes_hw_block(rkv, vld1q_u8(cb));
+      const uint8x16_t i0 = vld1q_u8(in + off);
+      const uint8x16_t o0 = veorq_u8(i0, k0);
+      vst1q_u8(out + off, o0);
+      yv = veorq_u8(yv, encrypt ? o0 : i0); ghash_hw_mul(yv, hv);
+      off += 16u;
+    }
+    vst1q_u8(y, yv);
+  }
+#endif
   while (off < len) {
     inc32(cb);
     aes_blk(cb, ks);

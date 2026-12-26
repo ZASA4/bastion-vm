@@ -1,6 +1,7 @@
 #include "bvm_shm_ipc.h"
 
 #include <atomic>
+#include <cstddef>
 #include <cstring>
 #include <new>
 #include <sys/mman.h>
@@ -16,13 +17,16 @@ size_t next_pow2(size_t n) {
 }
 
 uint32_t crc32_ieee(const uint8_t* data, size_t len) {
+  static constexpr uint32_t kNib[16] = {
+    0x00000000u, 0x1db71064u, 0x3b6e20c8u, 0x26d930acu,
+    0x76dc4190u, 0x6b6b51f4u, 0x4db26158u, 0x5005713cu,
+    0xedb88320u, 0xf00f9344u, 0xd6d6a3e8u, 0xcb61b38cu,
+    0x9b64c2b0u, 0x86d3d2d4u, 0xa00ae278u, 0xbdbdf21cu
+  };
   uint32_t crc = 0xffffffffu;
   for (size_t i = 0; i < len; ++i) {
-    crc ^= data[i];
-    for (int b = 0; b < 8; ++b) {
-      const uint32_t mask = 0u - (crc & 1u);
-      crc = (crc >> 1) ^ (0xedb88320u & mask);
-    }
+    crc = kNib[(crc ^ data[i]) & 0x0fu] ^ (crc >> 4);
+    crc = kNib[(crc ^ (data[i] >> 4)) & 0x0fu] ^ (crc >> 4);
   }
   return ~crc;
 }
@@ -78,7 +82,7 @@ BVM_API int32_t bvm_shm_ring_push(bvm_shm_ring_t* r, const bvm_shm_envelope_t* e
   const size_t h = r->hdr->head.load(std::memory_order_relaxed);
   const size_t t = r->hdr->tail.load(std::memory_order_acquire);
   if ((h - t) >= r->hdr->capacity) return BVM_ERR_QUEUE_FULL;
-  r->slots[h & r->hdr->mask] = *env;
+  std::memcpy(&r->slots[h & r->hdr->mask], env, offsetof(bvm_shm_envelope_t, payload) + env->len);
   r->hdr->head.store(h + 1u, std::memory_order_release);
   return BVM_OK;
 }
@@ -88,7 +92,10 @@ BVM_API int32_t bvm_shm_ring_pop(bvm_shm_ring_t* r, bvm_shm_envelope_t* out_env)
   const size_t t = r->hdr->tail.load(std::memory_order_relaxed);
   const size_t h = r->hdr->head.load(std::memory_order_acquire);
   if (t == h) return BVM_ERR_NOT_FOUND;
-  *out_env = r->slots[t & r->hdr->mask];
+  const bvm_shm_envelope_t& slot = r->slots[t & r->hdr->mask];
+  const size_t copy_len = slot.len <= BVM_SHM_MAX_MSG_BYTES
+      ? offsetof(bvm_shm_envelope_t, payload) + slot.len : sizeof(bvm_shm_envelope_t);
+  std::memcpy(out_env, &slot, copy_len);
   r->hdr->tail.store(t + 1u, std::memory_order_release);
   return BVM_OK;
 }
