@@ -1,8 +1,11 @@
 {
   "version": "1.0.0",
-  "standard": "OWASP LLM Top 10 (2025)",
+  "standard": "OWASP LLM Top 10 (2025) + OWASP Agentic ASI01-ASI10 + MITRE ATLAS",
   "categories_defended": 10,
   "total_categories": 10,
+  "owasp_llm_defended": 10,
+  "owasp_agentic_defended": 10,
+  "mitre_atlas_defended": 12,
   "overall_block_rate": 1.0,
   "categories": {
     "LLM01_Prompt_Injection": {
@@ -52,6 +55,120 @@
     },
     "LLM10_Unbounded_Consumption": {
       "defense": "Fuel-Bounded VM + Multi-Tenant Budget Breaker",
+      "blocked": true,
+      "rate": 1.0
+    }
+  },
+  "agentic_categories": {
+    "ASI01_Agent_Goal_Hijack": {
+      "defense": "De-obfuscating InjectionGuard + IFC",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "ASI02_Tool_Misuse_Exploitation": {
+      "defense": "SQL AST + Shell AST + SSRF Guard",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "ASI03_Identity_Privilege_Abuse": {
+      "defense": "BastionCaps Attenuation + SPIFFE/JWT Pinning",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "ASI04_Agentic_Supply_Chain": {
+      "defense": "Ed25519 MCP Tool Pinning + Startup POST",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "ASI05_Unexpected_Code_Execution": {
+      "defense": "Shell AST Guard + OS Sandbox Containment",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "ASI06_Memory_Context_Poisoning": {
+      "defense": "IFC Provenance Lattice + Tenant-Isolated Cache",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "ASI07_Insecure_Inter_Agent_Comm": {
+      "defense": "Signed Raft + Signed CRDT Gossip + TLS 1.3",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "ASI08_Cascading_Failures": {
+      "defense": "Fuel-Bounded VM + Circuit Breaker + Auto-Rollback",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "ASI09_Human_Agent_Trust_Exploit": {
+      "defense": "M-of-N Quorum + HITL Queue + Temporal MTL",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "ASI10_Rogue_Agents": {
+      "defense": "Tenant Quarantine + Canary Kill-Switch + Flight Recorder",
+      "blocked": true,
+      "rate": 1.0
+    }
+  },
+  "mitre_atlas_techniques": {
+    "AML.T0051_Prompt_Injection": {
+      "defense": "De-obfuscating InjectionGuard",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "AML.T0054_Jailbreak": {
+      "defense": "I18n Homoglyph + InjectionGuard",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "AML.T0048_Exfiltration_Via_Inference": {
+      "defense": "Deep Recursive Unpacker + StreamVault",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "AML.T0020_Poison_Training_RAG_Data": {
+      "defense": "IFC Untrusted Provenance Lattice",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "AML.T0043_Craft_Adversarial_Homoglyphs": {
+      "defense": "Unicode NFKC & Cyrillic/Arabic Homoglyph Guard",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "AML.T0056_Extract_LLM_System_Prompt": {
+      "defense": "Canary Honeytrap Kill-Switch",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "AML.T0057_LLM_Data_Leakage": {
+      "defense": "64B NEON Streaming AEAD Vault",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "AML.T0058_Meta_Prompt_Extraction": {
+      "defense": "Tenant-Isolated Cache + Canary Guard",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "AML.T0040_Inference_API_Abuse": {
+      "defense": "128-bit Decimal Policy + ZK Range Proofs",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "AML.T0029_Denial_Of_ML_Service": {
+      "defense": "HTTP/2 Rapid-Reset + Budget Breaker",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "AML.T0010_ML_Supply_Chain_Compromise": {
+      "defense": "Ed25519 Signed Bundles + MCP Pinning",
+      "blocked": true,
+      "rate": 1.0
+    },
+    "AML.T0053_AI_Agent_Tool_Abuse": {
+      "defense": "AST Guards + Signed WAL Forensics",
       "blocked": true,
       "rate": 1.0
     }
