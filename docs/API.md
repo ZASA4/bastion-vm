@@ -1,40 +1,33 @@
 # bastion-vm API Reference (v1.0.0)
 
-## Native Binaries
-- `build/bastion-vm`:
-  - `--version`, `--self-test`, `--verify-ledger`, `--verify-license`
-  - `--post` (Power-On Self-Test KAT suite + Ed25519-signed runtime binary attestation JSON)
-  - `--pqc-demo` (live FIPS 203 ML-KEM-768 + X25519 Hybrid KEM round-trip JSON)
-  - `--smt-equiv` (SMT-Lite polytope equivalence & 1-cent counterexample demo)
-  - `--dlp-scan <text>` (source-code / SQL-AST / SWIFT / Shannon entropy DLP JSON)
-  - `--eval-policy <file> <tool> <role> <path> <amount> <taint>`
-  - `--diff-policy <a.pol> <b.pol>`, `--check-temporal`, `--check-ssrf <url>`
-  - `--verify-bundle`, `--verify-consistency <m> <n>`, `--shamir-demo`, `--serve-native`
-- `build/bastion-proxy`:
-  - `--version`, `--bind <ip>`, `--port <port>`, `--upstream-host <ip>`, `--upstream-port <port>`, `--secondary-host <ip>`, `--secondary-port <port>`, `--workers <n>`
-  - Persistent HTTP/1.1 Keep-Alive with `TCP_NODELAY` and bounded queue backpressure (`503`).
-  - Native zero-Python endpoints: `GET /health`, `GET /healthz`, `GET /readyz` (POST + KMS seal gated), `GET /metrics` (Prometheus exposition), `POST /v1/verify`, `POST /v1/verify-batch` (Straus batch Ed25519), `POST /v1/chat/completions` & `POST /v1/messages` (including live chunked SSE streaming vault redaction/restore and mid-stream canary kill-switch abort) with `X-Bastion-Verdict` and Ed25519 `X-Bastion-Receipt` headers.
+## Native Gateway (`bastion-proxy`, default `:8787`)
+| Method & Path | Description |
+| :--- | :--- |
+| `GET /health`, `/healthz` | Liveness check (`{"status":"ok","version":"1.0.0"}`) |
+| `GET /readyz` | Readiness + signed Startup POST attestation |
+| `GET /metrics` | Prometheus text exposition (`bvm_requests_total`, `bvm_blocked_total`, `bvm_cache_hits_total`, `bvm_failovers_total`, `bvm_overloaded_503_total`) |
+| `POST /v1/verify` | Policy (JIT VM + hierarchy), injection, SQL/Shell AST & SSRF check; supports `X-Bastion-Request-Hybrid-Sig: 1` for `X-Bastion-Hybrid-Sig` |
+| `POST /v1/verify-batch` | Ed25519 batch receipt verification |
+| `POST /v1/chat/completions` | OpenAI-compatible JSON & chunked SSE proxy with StreamVault PII redaction/restoration & Canary kill |
+| `POST /v1/messages` | Anthropic-compatible proxy with injection, SSRF & AST defense |
+| `POST /v1/mcp` | MCP JSON-RPC 2.0 Rug-Pull pinning & Shell/SQL AST firewall |
+| `GET /v1/realtime` | RFC 6455 WebSocket upgrade with masked frame inspection & Close `1008` abort |
 
-## Python Control Plane HTTP API (`runtime/bastion_vm/server.py`)
-| Method | Path | Description |
-| :--- | :--- | :--- |
-| `GET` | `/health` | Appliance version, active policy version, KMS `kid`, Shamir seal state, live POST status & digest |
-| `GET` | `/ui` | Zero-dependency dark industrial dashboard & 10-scenario live attack simulator |
-| `GET` | `/metrics` | Prometheus text exposition metrics |
-| `GET` | `/v1/audit/bundle` | RFC 6962 Merkle consistency proof bundle JSON |
-| `GET` | `/v1/compliance/report` | SOC2 / HIPAA / EU AI Act report (`?format=html` supported) |
-| `POST` | `/v1/chat/completions` | Guarded OpenAI-compatible proxy (supports SSE streaming) |
-| `POST` | `/v1/verify` | Direct policy VM evaluation |
-| `POST` | `/v1/verify-batch` | Batch Ed25519 signature verification (`bvm_ed25519_verify_batch`) |
-| `POST` | `/v1/simulate` | Live C++20 10-scenario simulator (including `pqc_hybrid_kem` & `cluster_crdt_dlp`) |
-| `POST` | `/v1/audit/consistency` | Prove append-only consistency between tree sizes `first_size` and `second_size` |
-| `POST` | `/v1/policy/diff` | Formal policy-diff proof with counterexample |
-| `POST` | `/v1/policy/reload` | Atomic Ed25519-signed policy hot-reload with anti-downgrade |
-| `POST` | `/v1/quorum/approve` | M-of-N Ed25519 quorum verification |
-| `POST` | `/v1/ledger/prove` | Selective-disclosure Merkle inclusion proof |
+Optional proxy runtime extensions (ABI-compatible C11 setters in `bvm_net_proxy.h`):
+- `bvm_net_proxy_enable_tls13` — enable RFC 8446 TLS 1.3 / mTLS transport
+- `bvm_net_proxy_set_auth` — enforce alg-pinned `EdDSA`/`HS256` Bearer JWT auth
+- `bvm_net_proxy_pin_mcp` — register Ed25519-signed MCP tool schema pin
+- `bvm_net_proxy_get_hybrid_pk` — export hybrid `Ed25519+ML-DSA-65` receipt pubkey
 
-## FFI Bindings
-- **Pure C11**: `#include "bastion_vm.h"` (`cc -std=c11 -Wall -Wextra -Werror`) — aggregates all `bvm_*.h` headers including `bvm_pqc.h`, `bvm_tunnel.h`, `bvm_post.h`, `bvm_cluster.h`, `bvm_rollout.h`, `bvm_smt_prover.h`, and `bvm_dlp.h`.
-- **Rust (zero-dep)**: [bindings/rust/bastion_vm.rs](../bindings/rust/bastion_vm.rs)
-- **Go (cgo)**: [bindings/go/bastion_vm.go](../bindings/go/bastion_vm.go)
-- **Python (zero-dep ctypes)**: `from bastion_vm import BastionVM, KMSKeyring, EncryptedWAL, StreamVault, TemporalMTL, PolicyHierarchy, SchemaLinearGuard, SSRFEgressGuard, WireParser, IdempotencyCache, SIEMExporter, X25519, BatchEd25519, PQC, StartupPOST, ClusterCRDT, CanaryRollout, SMTPolytopeProver, DLPClassifier`
+## Control Plane (`python3 -m bastion_vm.cli --serve`, default `:8080`)
+- `GET /ui` — 16-scenario CISO Command Center dashboard
+- `POST /v1/simulate` — execute live C++20 scenarios `1..16` (returns CEF line + Ed25519 receipt)
+- `GET /v1/packs` — list 4 SMT-verified compliance packs (`PCI-DSS 4.0`, `HIPAA`, `ITAR/CNSA-2.0`, `EU AI Act`)
+- `GET/POST /v1/hitl` — inspect/queue HITL approval workflow actions
+- `GET /v1/metering/statement` — export Ed25519-signed 128-bit fixed-point ROI statement
+- `POST /v1/zk/verify` — generate & verify Zero-Knowledge Pedersen range proof (`amount <= max_limit`, value undisclosed)
+- `GET /v1/audit/bundle`, `POST /v1/audit/consistency` — RFC 6962 consistency proof bundle
+- `GET /v1/compliance/report[?format=html]` — SOC2/HIPAA/EU AI Act/NIST AI RMF report
+
+## Native CLI (`build/bastion-vm`)
+`--version`, `--self-test`, `--post`, `--post-full`, `--pqc-demo`, `--zk-demo`, `--jit-bench`, `--compliance-check <pci|hipaa|cnsa2|eu_ai>`, `--dst-quick`, `--forensic-verify`, `--tls-serve`, `--smt-equiv`, `--dlp-scan`, `--verify-ledger`, `--verify-license`, `--check-temporal`, `--check-ssrf`, `--verify-bundle`, `--verify-consistency`, `--shamir-demo`, `--serve-native`, `--eval-policy`, `--diff-policy`.
