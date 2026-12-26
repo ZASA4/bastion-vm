@@ -77,6 +77,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/ledger/merkle_consistency.cpp \
   core/ledger/encrypted_wal.cpp \
   core/ledger/siem_exporter.cpp \
+  core/ledger/flight_recorder.cpp \
   core/budget/circuit_breaker.cpp \
   core/budget/idempotency_cache.cpp \
   core/net/event_loop.cpp \
@@ -142,6 +143,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_sse_keepalive.cpp \
   core/tests/test_dlp.cpp \
   core/tests/test_siem.cpp \
+  core/tests/test_forensics.cpp \
   core/tests/test_budget.cpp \
   core/tests/test_anomaly.cpp \
   core/tests/test_shadow.cpp \

@@ -71,6 +71,7 @@ int run_proxy_load_tests();
 int run_sse_keepalive_tests();
 int run_dlp_tests();
 int run_siem_tests();
+int run_forensics_tests();
 int run_canary_tests();
 int run_tx_tests();
 int run_ledger_tests();
@@ -222,6 +223,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "siem") {
     g_failures += run_siem_tests();
+  }
+  if (filter.empty() || filter == "forensics") {
+    g_failures += run_forensics_tests();
   }
   if (filter.empty() || filter == "canary") {
     g_failures += run_canary_tests();
