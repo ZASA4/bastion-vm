@@ -56,7 +56,8 @@ typedef enum bvm_status {
   BVM_ERR_SCHEMA = -31,
   BVM_ERR_SSRF = -32,
   BVM_ERR_REPLAY_CONFLICT = -33,
-  BVM_ERR_POST_FAILED = -34
+  BVM_ERR_POST_FAILED = -34,
+  BVM_ERR_MCP_RUGPULL = -35
 } bvm_status_t;
 
 enum bvm_platform_cap_flags {

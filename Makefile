@@ -57,6 +57,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/firewall/sql_ast_guard.cpp \
   core/firewall/shell_ast_guard.cpp \
   core/firewall/i18n_homoglyph.cpp \
+  core/firewall/mcp_rugpull_guard.cpp \
   core/firewall/schema_linear_guard.cpp \
   core/firewall/ssrf_egress.cpp \
   core/wire/provider_parser.cpp \
@@ -114,6 +115,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_injection.cpp \
   core/tests/test_ast_guard.cpp \
   core/tests/test_i18n_deep.cpp \
+  core/tests/test_mcp_pin.cpp \
   core/tests/test_phase4_integration.cpp \
   core/tests/test_caps.cpp \
   core/tests/test_quorum.cpp \
