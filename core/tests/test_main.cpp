@@ -64,6 +64,7 @@ int run_quorum_tests();
 int run_vault_tests();
 int run_stream_vault_tests();
 int run_kms_tests();
+int run_hsm_tests();
 int run_enclave_mem_tests();
 int run_wal_tests();
 int run_temporal_tests();
@@ -142,6 +143,7 @@ static const SuiteEntry kSuites[] = {
   {"vault", run_vault_tests},
   {"stream_vault", run_stream_vault_tests},
   {"kms", run_kms_tests},
+  {"hsm", run_hsm_tests},
   {"enclave_mem", run_enclave_mem_tests},
   {"wal", run_wal_tests},
   {"temporal", run_temporal_tests},

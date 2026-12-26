@@ -29,6 +29,7 @@ set(BVM_LIB_SRCS
   core/crypto/x25519.cpp
   core/crypto/shamir_gf256.cpp
   core/crypto/kms_keyring.cpp
+  core/crypto/hsm_provider.cpp
   core/crypto/enclave_mem.cpp
   core/crypto/startup_post.cpp
   core/crypto/x509_pki.cpp

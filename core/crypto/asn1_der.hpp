@@ -136,7 +136,7 @@ inline void write_gentime(std::vector<uint8_t>& out, uint64_t unix_s) {
   const uint64_t d = doy - (153 * mp + 2) / 5 + 1;
   const uint64_t m = mp < 10 ? mp + 3 : mp - 9;
   if (m <= 2) ++y;
-  char ts[20]{};
+  char ts[96]{};
   std::snprintf(ts, sizeof(ts), "%04lld%02llu%02llu%02llu%02llu%02lluZ",
                 static_cast<long long>(y),
                 static_cast<unsigned long long>(m), static_cast<unsigned long long>(d),

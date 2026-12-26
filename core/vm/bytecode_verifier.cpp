@@ -48,7 +48,7 @@ void emit_prog_smt(std::string& s, const bvm_program_t* p, const char* fn) {
     const bvm_insn_t& ins = p->code[pc];
     if (ins.op == BVM_OP_AMT_LE || ins.op == BVM_OP_AMT_GT) {
       double thr = 0.0; std::memcpy(&thr, &ins.imm, sizeof(thr));
-      char line[128]{};
+      char line[512]{};
       std::snprintf(line, sizeof(line), "  (ite (%s amount %.2f)\n",
                     ins.op == BVM_OP_AMT_LE ? "<=" : ">", thr);
       s += line;

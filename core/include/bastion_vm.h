@@ -25,6 +25,7 @@
 #include "bvm_grpc.h"
 #include "bvm_hierarchy.h"
 #include "bvm_hitl.h"
+#include "bvm_hsm.h"
 #include "bvm_i18n_guard.h"
 #include "bvm_ifc.h"
 #include "bvm_injection.h"
