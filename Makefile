@@ -109,6 +109,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_injection.cpp \
   core/tests/test_ast_guard.cpp \
   core/tests/test_i18n_deep.cpp \
+  core/tests/test_phase4_integration.cpp \
   core/tests/test_caps.cpp \
   core/tests/test_quorum.cpp \
   core/tests/test_vault.cpp \

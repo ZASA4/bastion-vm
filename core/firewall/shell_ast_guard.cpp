@@ -60,6 +60,7 @@ std::vector<ShTok> lex_shell(const char* s, size_t n, uint32_t& flags) {
           tk.word.push_back(s[i++]);
         }
         if (i < n) ++i;
+        else flags |= BVM_AST_SH_OBFUSCATED;  // unclosed quote evasion
       } else if (s[i] == '\\' && i + 1 < n) {
         tk.had_quote_escape = true;
         tk.word.push_back(s[i + 1]);
