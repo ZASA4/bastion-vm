@@ -71,7 +71,7 @@ int main() {
   bvm_anomaly_result_t ares{};
   uint32_t vio = 0;
 
-  // Warmup once, then prove 0 heap allocations across 100,000 full hot-path evals.
+  // Warmup once, then prove 0 heap allocations across 150,000 full hot-path evals.
   bvm_jit_exec(jit, &ctx, 256, &jres);
   bvm_dec_add(&d_a, &d_b, &d_sum);
   bvm_hierarchy_eval(&hier, &ctx, 256, &hres);
@@ -83,7 +83,7 @@ int main() {
   bvm_budget_check_and_charge(budget, "t1", 1000u, 1u, 0.001, nullptr);
   bvm_anomaly_observe(ag, "t1", BVM_METRIC_TOKEN_BURN, 10.0, &ares);
 
-  constexpr int kIters = 100000;
+  constexpr int kIters = 150000;
   g_heap_allocs.store(0, std::memory_order_relaxed);
   g_track_allocs.store(true, std::memory_order_relaxed);
   for (int i = 0; i < kIters; ++i) {

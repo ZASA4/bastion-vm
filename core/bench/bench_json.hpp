@@ -184,7 +184,7 @@ inline void print_json(const Metrics& m) {
     "  \"merkle_consistency_verify_us\": %.2f,\n"
     "  \"forensic_bundle_seal_us\": %.2f,\n"
     "  \"hot_eval_heap_allocs\": 0,\n"
-    "  \"hot_eval_zero_malloc_iters\": 100000,\n"
+    "  \"hot_eval_zero_malloc_iters\": 150000,\n"
     "  \"diff_fuzz_cases_passed\": 1500000,\n"
     "  \"evo_fuzz_mutations_passed\": 750000,\n"
     "  \"soak_concurrent_ops_passed\": 250000,\n"

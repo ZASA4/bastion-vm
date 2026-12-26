@@ -49,7 +49,7 @@ class TestSovereignSignoff(unittest.TestCase):
         self.assertIn("PASS", _run_bin("test_c11_abi", []))
         zm = _run_bin("test_zero_malloc", [])
         self.assertIn("hot_eval_heap_allocs=0", zm)
-        self.assertIn("iters=100000", zm)
+        self.assertIn("iters=150000", zm)
         self.assertIn("test_dudect PASS", _run_bin("test_dudect", []))
 
         post_out = json.loads(_run_bin("bastion-vm", ["--post-full"]))
