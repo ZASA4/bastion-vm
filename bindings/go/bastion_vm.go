@@ -19,6 +19,12 @@ const (
 	ErrSSRF              int32 = C.BVM_ERR_SSRF
 	ErrReplayConflict    int32 = C.BVM_ERR_REPLAY_CONFLICT
 	ErrPostFailed        int32 = C.BVM_ERR_POST_FAILED
+	ErrMCPRugPull        int32 = C.BVM_ERR_MCP_RUGPULL
+	ErrQueueFull         int32 = C.BVM_ERR_QUEUE_FULL
+	PackPCIDSS4          uint32 = C.BVM_PACK_PCI_DSS_4
+	PackHIPAA            uint32 = C.BVM_PACK_HIPAA
+	PackDefenseCNSA2     uint32 = C.BVM_PACK_DEFENSE_CNSA2
+	PackEUAIAct          uint32 = C.BVM_PACK_EU_AI_ACT
 )
 
 // Version returns the native library version string ("1.0.0").
@@ -78,4 +84,29 @@ func DLPClassify(text string, entropyThreshold float64) bool {
 	defer C.free(unsafe.Pointer(cs))
 	C.bvm_dlp_classify(cs, C.size_t(len(text)), C.double(entropyThreshold), &res)
 	return res.blocked != 0
+}
+
+// SQLASTBlocked checks SQL text with the zero-regex recursive-descent AST analyzer.
+func SQLASTBlocked(sql string) bool {
+	var res C.bvm_ast_result_t
+	cs := C.CString(sql)
+	defer C.free(unsafe.Pointer(cs))
+	C.bvm_sql_ast_check(cs, C.size_t(len(sql)), &res)
+	return res.blocked != 0
+}
+
+// ShellASTBlocked checks a POSIX shell command with the recursive-descent AST analyzer.
+func ShellASTBlocked(cmd string, workspace string) bool {
+	var res C.bvm_ast_result_t
+	cc := C.CString(cmd)
+	cw := C.CString(workspace)
+	defer C.free(unsafe.Pointer(cc))
+	defer C.free(unsafe.Pointer(cw))
+	C.bvm_shell_ast_check(cc, C.size_t(len(cmd)), cw, &res)
+	return res.blocked != 0
+}
+
+// AES256GCMHasHW reports whether ARMv8 AES+PMULL acceleration is compiled in.
+func AES256GCMHasHW() bool {
+	return C.bvm_aes256_gcm_has_hw() != 0
 }

@@ -155,6 +155,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_hitl.cpp \
   core/tests/test_metering.cpp \
   core/tests/test_phase5_integration.cpp \
+  core/tests/test_cpp_sdk.cpp \
   core/tests/test_budget.cpp \
   core/tests/test_anomaly.cpp \
   core/tests/test_shadow.cpp \

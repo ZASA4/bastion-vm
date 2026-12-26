@@ -11,6 +11,26 @@ pub const BVM_ERR_SCHEMA: i32 = -31;
 pub const BVM_ERR_SSRF: i32 = -32;
 pub const BVM_ERR_REPLAY_CONFLICT: i32 = -33;
 pub const BVM_ERR_POST_FAILED: i32 = -34;
+pub const BVM_ERR_MCP_RUGPULL: i32 = -35;
+pub const BVM_ERR_QUEUE_FULL: i32 = -36;
+pub const BVM_PACK_PCI_DSS_4: u32 = 1;
+pub const BVM_PACK_HIPAA: u32 = 2;
+pub const BVM_PACK_DEFENSE_CNSA2: u32 = 3;
+pub const BVM_PACK_EU_AI_ACT: u32 = 4;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BvmDecimal { pub hi: i64, pub lo: u64 }
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct BvmAstResult {
+    pub blocked: u8,
+    pub flags: u32,
+    pub token_count: u32,
+    pub stmt_count: u32,
+    pub reason: [u8; 64],
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -54,6 +74,19 @@ extern "C" {
     pub fn bvm_kms_destroy(kms: *mut c_void);
     pub fn bvm_wal_open(path: *const c_char, master_key: *const u8) -> *mut c_void;
     pub fn bvm_wal_close(wal: *mut c_void);
+    pub fn bvm_aes256_gcm_has_hw() -> c_int;
+    pub fn bvm_aes256_gcm_encrypt(
+        key: *const u8, iv: *const u8, aad: *const u8, aad_len: usize,
+        pt: *const u8, len: usize, ct: *mut u8, tag: *mut u8,
+    ) -> i32;
+    pub fn bvm_mldsa65_verify(msg: *const u8, msg_len: usize, pk: *const u8, sig: *const u8) -> i32;
+    pub fn bvm_sql_ast_check(sql: *const c_char, len: usize, out: *mut BvmAstResult) -> i32;
+    pub fn bvm_shell_ast_check(cmd: *const c_char, len: usize, ws: *const c_char, out: *mut BvmAstResult) -> i32;
+    pub fn bvm_dec_parse(s: *const c_char, len: usize, out: *mut BvmDecimal) -> i32;
+    pub fn bvm_shm_ring_create(cap_pow2: usize) -> *mut c_void;
+    pub fn bvm_shm_ring_destroy(r: *mut c_void);
+    pub fn bvm_mcp_pin_create(trusted_pk: *const u8) -> *mut c_void;
+    pub fn bvm_mcp_pin_destroy(g: *mut c_void);
 }
 
 pub fn version() -> &'static str {

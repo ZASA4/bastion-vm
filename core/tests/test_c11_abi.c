@@ -53,6 +53,38 @@ int main(void) {
     fprintf(stderr, "C11 HKDF check failed\n");
     return 1;
   }
+  uint8_t akey[32] = {1}, aiv[12] = {2}, apt[8] = "c11-gcm", act[8] = {0}, atag[16] = {0};
+  if (bvm_aes256_gcm_encrypt(akey, aiv, NULL, 0u, apt, 7u, act, atag) != BVM_OK) {
+    fprintf(stderr, "C11 AES-256-GCM check failed\n");
+    return 1;
+  }
+  bvm_decimal_t d1, d2, d3;
+  if (bvm_dec_parse("0.1", 3u, &d1) != BVM_OK || bvm_dec_parse("0.2", 3u, &d2) != BVM_OK ||
+      bvm_dec_add(&d1, &d2, &d3) != BVM_OK) {
+    fprintf(stderr, "C11 decimal check failed\n");
+    return 1;
+  }
+  bvm_ast_result_t ast;
+  if (bvm_sql_ast_check("DR/**/OP TABLE x", 16u, &ast) != BVM_OK || !ast.blocked) {
+    fprintf(stderr, "C11 SQL AST check failed\n");
+    return 1;
+  }
+  bvm_i18n_result_t ir;
+  if (bvm_i18n_scan("hello", 5u, &ir) != BVM_OK || ir.blocked) {
+    fprintf(stderr, "C11 i18n check failed\n");
+    return 1;
+  }
+  bvm_smt_min_report_t mr;
+  if (bvm_pack_verify_conflict_free(BVM_PACK_PCI_DSS_4, &mr) != BVM_OK || mr.redundant_count != 0u) {
+    fprintf(stderr, "C11 pack check failed\n");
+    return 1;
+  }
+  bvm_shm_ring_t* ring = bvm_shm_ring_create(4u);
+  if (ring == NULL) {
+    fprintf(stderr, "C11 SHM ring check failed\n");
+    return 1;
+  }
+  bvm_shm_ring_destroy(ring);
   printf("test_c11_abi PASS (%s)\n", bvm_version());
   return 0;
 }
