@@ -46,8 +46,20 @@ class TestNativeAndPythonCLI(unittest.TestCase):
         self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--dst-quick"], capture_output=True, text=True, check=True).stdout)["dst_quick_ok"])
         self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--forensic-verify"], capture_output=True, text=True, check=True).stdout)["forensic_verified"])
         self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--tls-serve"], capture_output=True, text=True, check=True).stdout)["tls13_proxy_ready"])
+        self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--verify-x509"], capture_output=True, text=True, check=True).stdout)["x509_chain_verified"])
+        self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--frost-demo"], capture_output=True, text=True, check=True).stdout)["frost_3of5_verified"])
+        self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--hsm-rewrap-demo"], capture_output=True, text=True, check=True).stdout)["hsm_rewrap_verified"])
+        smt2 = subprocess.run([str(NATIVE_BIN), "--export-smt2"], capture_output=True, text=True, check=True).stdout
+        self.assertIn("(set-logic QF_LIRA)", smt2)
+        self.assertIn("(check-sat)", smt2)
 
         with tempfile.TemporaryDirectory() as tmp:
+            mp = os.path.join(tmp, "bad.pdf")
+            Path(mp).write_bytes(b"%PDF-1.7\n1 0 obj << /OpenAction << /S /JavaScript /JS (1) >> >> endobj\n")
+            self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--scan-media", mp], capture_output=True, text=True, check=True).stdout)["blocked"])
+            pkp = os.path.join(tmp, "bad.pkl")
+            Path(pkp).write_bytes(b"cos\nsystem\n(S'id'\ntR.")
+            self.assertTrue(json.loads(subprocess.run([str(NATIVE_BIN), "--scan-model", pkp], capture_output=True, text=True, check=True).stdout)["blocked"])
             pa = os.path.join(tmp, "a.pol")
             pb = os.path.join(tmp, "b.pol")
             Path(pa).write_text('ALLOW when tool == "read" and amount <= 100\n', encoding="utf-8")

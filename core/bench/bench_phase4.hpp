@@ -196,12 +196,6 @@ inline void bench_phase4_suite(Metrics& m, const bvm_program_t& prog,
   m.mcp_rugpull_block_rate = (bvm_mcp_pin_verify_call(mg, &td2) == BVM_ERR_MCP_RUGPULL) ? 1.0 : 0.0;
   bvm_mcp_pin_destroy(mg);
 
-  const char* sp_uri = "spiffe://corp.internal/agent/1";
-  char sdom[64]{}, spth[64]{};
-  auto tsp0 = Clock::now();
-  for (int i = 0; i < 100; ++i) bvm_spiffe_validate(sp_uri, std::strlen(sp_uri), "corp.internal", sdom, 64, spth, 64);
-  m.spiffe_jwt_verify_us = us_since(tsp0) / 100.0;
-
   uint8_t hpk[BVM_HYBRID_SIG_PK_BYTES]{}, hsk[BVM_HYBRID_SIG_SK_BYTES]{};
   bvm_hybrid_sig_keygen_derand(mseed, key, hpk, hsk);
   bvm_flight_recorder_t* fr = bvm_fr_create(key, hsk);

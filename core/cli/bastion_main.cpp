@@ -1,6 +1,7 @@
 #include "bastion_vm.h"
 #include "cli/cli_cmds.hpp"
 #include "cli/cli_cmds_apex.hpp"
+#include "cli/cli_cmds_gold.hpp"
 
 #include <cstdio>
 #include <cstdlib>
@@ -95,12 +96,19 @@ int main(int argc, char** argv) {
                  "--verify-ledger|--verify-license|--check-temporal|--check-ssrf|"
                  "--verify-bundle|--verify-consistency|--shamir-demo|--serve-native|"
                  "--post|--pqc-demo|--smt-equiv|--dlp-scan|--post-full|--zk-demo|"
-                 "--jit-bench|--compliance-check|--dst-quick|--forensic-verify|--tls-serve\n");
+                 "--jit-bench|--compliance-check|--dst-quick|--forensic-verify|--tls-serve|"
+                 "--verify-x509|--frost-demo|--scan-media|--scan-model|--export-smt2|--hsm-rewrap-demo\n");
     return 1;
   }
   const std::string cmd(argv[1]);
   if (cmd == "--version") { std::printf("bastion-vm v%s\n", bvm_version()); return 0; }
   if (cmd == "--self-test") return run_self_test();
+  if (cmd == "--verify-x509") return bvm_cli::cmd_verify_x509();
+  if (cmd == "--frost-demo") return bvm_cli::cmd_frost_demo();
+  if (cmd == "--scan-media" && argc >= 3) return bvm_cli::cmd_scan_media(argv[2]);
+  if (cmd == "--scan-model" && argc >= 3) return bvm_cli::cmd_scan_model(argv[2]);
+  if (cmd == "--export-smt2") return bvm_cli::cmd_export_smt2();
+  if (cmd == "--hsm-rewrap-demo") return bvm_cli::cmd_hsm_rewrap_demo();
   if (cmd == "--post") return bvm_cli::cmd_post();
   if (cmd == "--post-full") return bvm_cli::cmd_post_full();
   if (cmd == "--zk-demo") return bvm_cli::cmd_zk_demo();

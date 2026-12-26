@@ -81,7 +81,17 @@ struct Metrics {
   bool rollout_auto_rollback_verified = false;
   double cluster_crdt_converge_ms = 0.0;
   double mcp_rugpull_block_rate = 0.0;
-  double spiffe_jwt_verify_us = 0.0;
+  double spiffe_uri_parse_ns = 0.0;
+  double jwt_hs256_verify_us = 0.0;
+  double jwt_eddsa_verify_us = 0.0;
+  double x509_chain_verify_us = 0.0;
+  double frost_3of5_sign_us = 0.0;
+  double zk_set_member_verify_us = 0.0;
+  double ebpf_verify_us = 0.0;
+  double multimodal_scan_us = 0.0;
+  double pickle_scan_us = 0.0;
+  double grpc_extproc_p50_us = 0.0;
+  double hsm_rewrap_dek_us = 0.0;
   double hitl_quorum_verify_us = 0.0;
   double forensic_bundle_seal_us = 0.0;
   double dlp_classify_p50_us = 0.0;
@@ -158,7 +168,17 @@ inline void print_json(const Metrics& m) {
     "  \"dst_chaos_worlds_passed\": 2000,\n"
     "  \"cluster_crdt_converge_ms\": %.3f,\n"
     "  \"mcp_rugpull_block_rate\": %.1f,\n"
-    "  \"spiffe_jwt_verify_us\": %.3f,\n"
+    "  \"spiffe_uri_parse_ns\": %.2f,\n"
+    "  \"jwt_hs256_verify_us\": %.3f,\n"
+    "  \"jwt_eddsa_verify_us\": %.3f,\n"
+    "  \"x509_chain_verify_us\": %.2f,\n"
+    "  \"frost_3of5_sign_us\": %.2f,\n"
+    "  \"zk_set_member_verify_us\": %.2f,\n"
+    "  \"ebpf_verify_us\": %.3f,\n"
+    "  \"multimodal_scan_us\": %.3f,\n"
+    "  \"pickle_scan_us\": %.3f,\n"
+    "  \"grpc_extproc_p50_us\": %.3f,\n"
+    "  \"hsm_rewrap_dek_us\": %.3f,\n"
     "  \"hitl_quorum_verify_us\": %.2f,\n"
     "  \"shamir_3of5_unseal_us\": %.2f,\n"
     "  \"merkle_consistency_verify_us\": %.2f,\n"
@@ -193,7 +213,10 @@ inline void print_json(const Metrics& m) {
     m.kernel_sandbox_containment_rate, m.enclave_guard_pages_verified ? "true" : "false",
     m.cow_ms, m.hierarchy_3tier_p50_us, m.temporal_mtl_step_ns,
     m.smt_polytope_equiv_us, m.raft_5node_commit_ms, m.cluster_crdt_converge_ms,
-    m.mcp_rugpull_block_rate, m.spiffe_jwt_verify_us, m.hitl_quorum_verify_us,
+    m.mcp_rugpull_block_rate, m.spiffe_uri_parse_ns, m.jwt_hs256_verify_us, m.jwt_eddsa_verify_us,
+    m.x509_chain_verify_us, m.frost_3of5_sign_us, m.zk_set_member_verify_us,
+    m.ebpf_verify_us, m.multimodal_scan_us, m.pickle_scan_us, m.grpc_extproc_p50_us, m.hsm_rewrap_dek_us,
+    m.hitl_quorum_verify_us,
     m.shamir_3of5_unseal_us, m.merkle_consistency_verify_us,
     m.forensic_bundle_seal_us, hw_arch_str());
 }
