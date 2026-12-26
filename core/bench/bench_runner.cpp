@@ -2,6 +2,7 @@
 #include "bench/bench_json.hpp"
 #include "bench/bench_phase2.hpp"
 #include "bench/bench_phase3.hpp"
+#include "bench/bench_phase4.hpp"
 
 #include <cstdio>
 #include <cstdlib>
@@ -154,6 +155,7 @@ int main() {
 
   bvm_bench::bench_phase2_suite(m, prog, ctx, key, pk, sk);
   bvm_bench::bench_phase3_suite(m, prog, ctx, key, pk, sk);
+  bvm_bench::bench_phase4_suite(m, prog, ctx, key, pk, sk);
   bvm_bench::print_json(m);
   return 0;
 }
