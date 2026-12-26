@@ -121,6 +121,22 @@ void handle_client_fd(bvm_net_proxy_t* p, int fd) {
       record_latency_ns(p, elapsed_ns(t0));
       if (!ka) break; else continue;
     }
+    if (!check_proxy_auth(p, head)) {
+      p->blocked_total.fetch_add(1, std::memory_order_relaxed);
+      send_signed_resp(p, fd, 401, "Unauthorized", "{\"error\":\"unauthorized\"}", "DENY", head, false);
+      record_latency_ns(p, elapsed_ns(t0));
+      break;
+    }
+    if (method == "GET" && path == "/v1/realtime") {
+      handle_ws_realtime(p, fd, head);
+      record_latency_ns(p, elapsed_ns(t0));
+      break;
+    }
+    if (method == "POST" && path == "/v1/mcp") {
+      handle_mcp_request(p, fd, body, head, ka);
+      record_latency_ns(p, elapsed_ns(t0));
+      if (!ka) break; else continue;
+    }
     if (method == "POST" && path == "/v1/verify-batch") {
       handle_verify_batch(p, fd, body, ka);
       record_latency_ns(p, elapsed_ns(t0));
@@ -135,20 +151,27 @@ void handle_client_fd(bvm_net_proxy_t* p, int fd) {
       bvm_injection_scan(scan_text.data(), scan_text.size(), &ir);
       const bool inj_block = (ir.action == BVM_INJ_BLOCK);
       const bool ssrf_block = contains_ssrf_url(&p->ssrf, body);
+      const char* ast_err = nullptr;
+      const bool ast_ok = check_ast_body(body, ast_err);
       bvm_request_ctx_t vctx{wp.tool_count > 0 ? wp.tool_names[0] : "chat", "agent", "/ws", 0.0, 0};
       bvm_hierarchy_result_t hres{};
       bvm_hierarchy_eval(&p->hierarchy, &vctx, 256, &hres);
-      if (inj_block || ssrf_block || hres.effective_verdict == BVM_VERDICT_DENY) {
+      bvm_exec_result_t jres{};
+      const bool jit_deny = (p->root_jit != nullptr &&
+          bvm_jit_exec(p->root_jit, &vctx, 256, &jres) == BVM_OK &&
+          jres.verdict == BVM_VERDICT_DENY);
+      if (inj_block || ssrf_block || !ast_ok || hres.effective_verdict == BVM_VERDICT_DENY || jit_deny) {
         p->blocked_total.fetch_add(1, std::memory_order_relaxed);
         const std::string rbody = inj_block ? "{\"error\":\"injection_blocked\"}"
-                                : ssrf_block ? "{\"error\":\"ssrf_blocked\"}" : "{\"error\":\"policy_deny\"}";
-        bvm_http::send_resp(fd, 403, "Forbidden", rbody, "DENY", sign_receipt_hex(p, "DENY", rbody), "application/json", ka);
+                                : ssrf_block ? "{\"error\":\"ssrf_blocked\"}"
+                                : !ast_ok ? ast_err : "{\"error\":\"policy_deny\"}";
+        send_signed_resp(p, fd, 403, "Forbidden", rbody, "DENY", head, ka);
         record_latency_ns(p, elapsed_ns(t0));
         if (!ka) break; else continue;
       }
       if (path == "/v1/verify") {
         const std::string ok_body = "{\"verdict\":\"ALLOW\",\"version\":\"1.0.0\"}";
-        bvm_http::send_resp(fd, 200, "OK", ok_body, "ALLOW", sign_receipt_hex(p, "ALLOW", ok_body), "application/json", ka);
+        send_signed_resp(p, fd, 200, "OK", ok_body, "ALLOW", head, ka);
         record_latency_ns(p, elapsed_ns(t0));
         if (!ka) break; else continue;
       }

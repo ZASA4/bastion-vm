@@ -42,6 +42,18 @@ BVM_API void bvm_net_proxy_stop(bvm_net_proxy_t* p);
 BVM_API void bvm_net_proxy_destroy(bvm_net_proxy_t* p);
 BVM_API int32_t bvm_net_proxy_stats(const bvm_net_proxy_t* p, bvm_proxy_stats_t* out);
 
+/* Optional enterprise apex extensions (ABI-compatible with existing bvm_proxy_cfg_t). */
+BVM_API int32_t bvm_net_proxy_enable_tls13(bvm_net_proxy_t* p, uint16_t cipher_suite,
+                                           int require_mtls, const uint8_t* expected_peer_pk,
+                                           int pin_peer_pk);
+BVM_API int32_t bvm_net_proxy_set_auth(bvm_net_proxy_t* p, uint32_t pinned_alg,
+                                       const uint8_t* verify_key, size_t verify_key_len,
+                                       const char* expected_iss, const char* expected_aud);
+BVM_API int32_t bvm_net_proxy_pin_mcp(bvm_net_proxy_t* p, const char* tool_name,
+                                      const char* description, const char* input_schema_json,
+                                      const uint8_t manifest_sig[64]);
+BVM_API int32_t bvm_net_proxy_get_hybrid_pk(const bvm_net_proxy_t* p, uint8_t* out_pk, size_t cap);
+
 #ifdef __cplusplus
 }
 #endif

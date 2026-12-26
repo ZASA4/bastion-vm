@@ -86,6 +86,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/budget/signed_metering.cpp \
   core/net/event_loop.cpp \
   core/net/http_proxy.cpp \
+  core/net/ws_proxy_handler.cpp \
   core/net/sse_stream_proxy.cpp \
   core/net/reactor_pool.cpp \
   core/net/pq_noise_tunnel.cpp \
@@ -146,6 +147,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_net_proxy.cpp \
   core/tests/test_proxy_load.cpp \
   core/tests/test_sse_keepalive.cpp \
+  core/tests/test_proxy_apex.cpp \
   core/tests/test_dlp.cpp \
   core/tests/test_siem.cpp \
   core/tests/test_forensics.cpp \

@@ -72,6 +72,7 @@ int run_cache_tests();
 int run_net_proxy_tests();
 int run_proxy_load_tests();
 int run_sse_keepalive_tests();
+int run_proxy_apex_tests();
 int run_dlp_tests();
 int run_siem_tests();
 int run_forensics_tests();
@@ -138,6 +139,7 @@ static const SuiteEntry kSuites[] = {
   {"net_proxy", run_net_proxy_tests},
   {"proxy_load", run_proxy_load_tests},
   {"sse_ka", run_sse_keepalive_tests},
+  {"proxy_apex", run_proxy_apex_tests},
   {"dlp", run_dlp_tests},
   {"siem", run_siem_tests},
   {"forensics", run_forensics_tests},

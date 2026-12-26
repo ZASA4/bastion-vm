@@ -17,7 +17,8 @@ void start_workers(bvm_net_proxy_t* p) {
           cfd = p->client_q.front();
           p->client_q.pop_front();
         }
-        handle_client_fd(p, cfd);
+        if (p->tls13_enabled) handle_tls13_client(p, cfd);
+        else handle_client_fd(p, cfd);
       }
     });
   }

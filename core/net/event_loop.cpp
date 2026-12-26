@@ -47,7 +47,8 @@ void dispatch_fd(bvm_net_proxy_t* p, int cfd) {
   const int fl = ::fcntl(cfd, F_GETFL, 0);
   if (fl >= 0) ::fcntl(cfd, F_SETFL, fl & ~O_NONBLOCK);
   if (p->worker_threads <= 1) {
-    bvm_proxy_int::handle_client_fd(p, cfd);
+    if (p->tls13_enabled) bvm_proxy_int::handle_tls13_client(p, cfd);
+    else bvm_proxy_int::handle_client_fd(p, cfd);
     return;
   }
   if (!bvm_proxy_int::enqueue_client(p, cfd)) {
@@ -153,7 +154,14 @@ BVM_API bvm_net_proxy_t* bvm_net_proxy_create(const bvm_proxy_cfg_t* cfg) {
       : "DENY when tool == \"shell\"\nALLOW when taint_level <= SECRET\n";
   if (bvm_compile(dsl, std::strlen(dsl), &org) == BVM_OK) {
     bvm_hierarchy_set_tier(&p->hierarchy, BVM_POLICY_TIER_ORG_ROOT, &org);
+    bvm_jit_compile(&org, &p->root_jit);
   }
+  uint8_t pq_seed[32]{}, mix[45]{};
+  std::memcpy(mix, "BVM_HYBRID_PQ", 13);
+  std::memcpy(mix + 13, p->signer_pk, 32);
+  bvm_sha256(mix, sizeof(mix), pq_seed);
+  bvm_hybrid_sig_keygen_derand(p->signer_sk, pq_seed, p->hybrid_pk, p->hybrid_sk);
+  p->mcp_guard = bvm_mcp_pin_create(p->signer_pk);
   bvm_ssrf_policy_init(&p->ssrf, 0);
   bvm_temporal_init(&p->temporal);
   bvm_temporal_add_require_between(&p->temporal, "fin_transfer", "quorum_approved", "web_fetch", 60000);
@@ -209,6 +217,9 @@ BVM_API void bvm_net_proxy_destroy(bvm_net_proxy_t* p) {
   bvm_cache_destroy(p->cache);
   bvm_canary_destroy(p->canary);
   bvm_budget_destroy(p->budget);
+  bvm_mcp_pin_destroy(p->mcp_guard);
+  bvm_jit_free(p->root_jit);
+  bvm_secure_zero(p->hybrid_sk, sizeof(p->hybrid_sk));
   bvm_secure_zero(p->master_key, sizeof(p->master_key));
   bvm_secure_zero(p->signer_sk, sizeof(p->signer_sk));
   delete p;
