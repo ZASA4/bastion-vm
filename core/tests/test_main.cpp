@@ -74,6 +74,7 @@ int run_dlp_tests();
 int run_siem_tests();
 int run_forensics_tests();
 int run_tenant_tests();
+int run_hitl_tests();
 int run_canary_tests();
 int run_tx_tests();
 int run_ledger_tests();
@@ -234,6 +235,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "tenant") {
     g_failures += run_tenant_tests();
+  }
+  if (filter.empty() || filter == "hitl") {
+    g_failures += run_hitl_tests();
   }
   if (filter.empty() || filter == "canary") {
     g_failures += run_canary_tests();
