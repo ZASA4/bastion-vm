@@ -21,6 +21,7 @@
 #include "bvm_dst.h"
 #include "bvm_enclave_mem.h"
 #include "bvm_forensics.h"
+#include "bvm_frost.h"
 #include "bvm_hierarchy.h"
 #include "bvm_hitl.h"
 #include "bvm_i18n_guard.h"

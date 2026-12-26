@@ -45,6 +45,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/crypto/startup_post.cpp \
   core/crypto/x509_pki.cpp \
   core/crypto/x509_chain.cpp \
+  core/crypto/frost_ed25519.cpp \
   core/vm/policy_compiler.cpp \
   core/vm/register_vm.cpp \
   core/vm/fixed_decimal_vm.cpp \
@@ -105,6 +106,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/src/hot_arena.cpp
 TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_crypto.cpp \
+  core/tests/test_frost.cpp \
   core/tests/test_aes_gcm.cpp \
   core/tests/test_pqc.cpp \
   core/tests/test_mldsa.cpp \

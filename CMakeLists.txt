@@ -32,6 +32,7 @@ set(BVM_LIB_SRCS
   core/crypto/startup_post.cpp
   core/crypto/x509_pki.cpp
   core/crypto/x509_chain.cpp
+  core/crypto/frost_ed25519.cpp
   core/crypto/capability_tokens.cpp
   core/crypto/quorum_multisig.cpp
   core/vm/policy_compiler.cpp

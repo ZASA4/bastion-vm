@@ -29,6 +29,7 @@ static int run_core_abi() {
 }
 
 int run_crypto_tests();
+int run_frost_tests();
 int run_aes_gcm_tests();
 int run_pqc_tests();
 int run_mldsa_tests();
@@ -102,6 +103,7 @@ struct SuiteEntry {
 static const SuiteEntry kSuites[] = {
   {"core", run_core_abi},
   {"crypto", run_crypto_tests},
+  {"frost", run_frost_tests},
   {"aes_gcm", run_aes_gcm_tests},
   {"pqc", run_pqc_tests},
   {"mldsa", run_mldsa_tests},
