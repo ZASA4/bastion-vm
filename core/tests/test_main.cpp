@@ -30,6 +30,7 @@ int run_crypto_tests();
 int run_aes_gcm_tests();
 int run_pqc_tests();
 int run_mldsa_tests();
+int run_zk_proof_tests();
 int run_tunnel_tests();
 int run_post_tests();
 int run_cluster_tests();
@@ -86,6 +87,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "mldsa") {
     g_failures += run_mldsa_tests();
+  }
+  if (filter.empty() || filter == "zk") {
+    g_failures += run_zk_proof_tests();
   }
   if (filter.empty() || filter == "tunnel") {
     g_failures += run_tunnel_tests();
