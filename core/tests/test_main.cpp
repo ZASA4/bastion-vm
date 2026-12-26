@@ -42,6 +42,7 @@ int run_jit_vm_tests();
 int run_bundle_tests();
 int run_prover_tests();
 int run_ifc_tests();
+int run_auth_tests();
 int run_injection_tests();
 int run_caps_tests();
 int run_quorum_tests();
@@ -126,6 +127,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "ifc") {
     g_failures += run_ifc_tests();
+  }
+  if (filter.empty() || filter == "auth") {
+    g_failures += run_auth_tests();
   }
   if (filter.empty() || filter == "injection") {
     g_failures += run_injection_tests();
