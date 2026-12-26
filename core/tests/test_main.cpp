@@ -40,6 +40,7 @@ int run_dst_chaos_tests();
 int run_shm_ipc_tests();
 int run_rollout_tests();
 int run_smt_prover_tests();
+int run_packs_tests();
 int run_vm_tests();
 int run_jit_vm_tests();
 int run_bundle_tests();
@@ -131,6 +132,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "smt") {
     g_failures += run_smt_prover_tests();
+  }
+  if (filter.empty() || filter == "packs") {
+    g_failures += run_packs_tests();
   }
   if (filter.empty() || filter == "vm") {
     g_failures += run_vm_tests();
