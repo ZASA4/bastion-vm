@@ -34,7 +34,7 @@ uint8_t eval_pol(const bvm_smt_policy_t& p, uint32_t tool, uint32_t role_bit,
     else saw_allow = true;
   }
   if (saw_approve) return BVM_SMT_REQUIRE_APPROVAL;
-  return saw_allow ? BVM_SMT_ALLOW : p.default_verdict;
+  return saw_allow ? static_cast<uint8_t>(BVM_SMT_ALLOW) : p.default_verdict;
 }
 
 uint8_t eval_stack(const bvm_smt_policy_t& org, const bvm_smt_policy_t& dept,

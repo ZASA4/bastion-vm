@@ -23,7 +23,7 @@ typedef struct bvm_rollout_cfg {
   uint8_t trusted_pk[32];
 } bvm_rollout_cfg_t;
 
-typedef struct bvm_rollout_stats {
+typedef struct bvm_rollout_stats_s {
   uint32_t state;
   uint32_t canary_pct;
   uint64_t stable_total;
