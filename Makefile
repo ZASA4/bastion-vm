@@ -39,6 +39,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/crypto/x25519.cpp \
   core/crypto/shamir_gf256.cpp \
   core/crypto/kms_keyring.cpp \
+  core/crypto/enclave_mem.cpp \
   core/crypto/startup_post.cpp \
   core/vm/policy_compiler.cpp \
   core/vm/register_vm.cpp \
@@ -100,6 +101,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_vault.cpp \
   core/tests/test_stream_vault.cpp \
   core/tests/test_kms.cpp \
+  core/tests/test_enclave_mem.cpp \
   core/tests/test_canary.cpp \
   core/tests/test_tx.cpp \
   core/tests/test_ledger.cpp \

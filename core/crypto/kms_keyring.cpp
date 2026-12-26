@@ -1,5 +1,6 @@
 #include "bvm_kms.h"
 #include "bvm_crypto.h"
+#include "bvm_enclave_mem.h"
 
 #include <cstring>
 #include <mutex>
@@ -20,11 +21,18 @@ struct bvm_kms {
   bool initialized = false;
   bool sealed = true;
   uint8_t threshold = 0;
-  uint8_t root_key[32]{};
+  bvm_enclave_buf_t root_enc{};
   std::vector<bvm_shamir_share_t> pending_shares;
   std::string active_kid;
   std::unordered_map<std::string, KeySlot> keys;
   std::unordered_set<std::string> krl;
+
+  uint8_t* root_ptr() { return static_cast<uint8_t*>(root_enc.ptr); }
+  const uint8_t* root_ptr() const { return static_cast<const uint8_t*>(root_enc.ptr); }
+  void ensure_root_buf() {
+    if (root_enc.ptr == nullptr) bvm_enclave_alloc(32, &root_enc);
+  }
+  ~bvm_kms() { bvm_enclave_free(&root_enc); }
 };
 
 namespace {
@@ -109,7 +117,8 @@ BVM_API int32_t bvm_kms_init_shamir(bvm_kms_t* kms, const uint8_t root_secret[32
   const int32_t st = bvm_shamir_split(root_secret, threshold, total_shares, rng_seed, out_shares);
   if (st != BVM_OK) return st;
   std::lock_guard<std::mutex> lk(kms->mu);
-  std::memcpy(kms->root_key, root_secret, 32);
+  kms->ensure_root_buf();
+  std::memcpy(kms->root_ptr(), root_secret, 32);
   kms->threshold = threshold;
   kms->initialized = true;
   kms->sealed = false;
@@ -118,7 +127,7 @@ BVM_API int32_t bvm_kms_init_shamir(bvm_kms_t* kms, const uint8_t root_secret[32
   kms->krl.clear();
   kms->active_kid = "v1";
   KeySlot slot;
-  derive_keypair(kms->root_key, kms->active_kid, slot);
+  derive_keypair(kms->root_ptr(), kms->active_kid, slot);
   kms->keys.emplace(kms->active_kid, slot);
   return BVM_OK;
 }
@@ -132,7 +141,7 @@ BVM_API int bvm_kms_is_sealed(const bvm_kms_t* kms) {
 BVM_API int32_t bvm_kms_seal(bvm_kms_t* kms) {
   if (kms == nullptr) return BVM_ERR_INVALID_ARG;
   std::lock_guard<std::mutex> lk(kms->mu);
-  bvm_secure_zero(kms->root_key, sizeof(kms->root_key));
+  if (kms->root_ptr() != nullptr) bvm_secure_zero(kms->root_ptr(), 32);
   for (auto& kv : kms->keys) {
     bvm_secure_zero(kv.second.sk, sizeof(kv.second.sk));
     kv.second.has_sk = false;
@@ -158,11 +167,12 @@ BVM_API int32_t bvm_kms_unseal_share(bvm_kms_t* kms, const bvm_shamir_share_t* s
                                         recovered);
   wipe_shares(kms->pending_shares);
   if (st != BVM_OK) return st;
-  std::memcpy(kms->root_key, recovered, 32);
+  kms->ensure_root_buf();
+  std::memcpy(kms->root_ptr(), recovered, 32);
   bvm_secure_zero(recovered, sizeof(recovered));
   kms->sealed = false;
   for (auto& kv : kms->keys) {
-    if (!kv.second.revoked) derive_keypair(kms->root_key, kv.first, kv.second);
+    if (!kv.second.revoked) derive_keypair(kms->root_ptr(), kv.first, kv.second);
   }
   return BVM_OK;
 }
@@ -175,7 +185,7 @@ BVM_API int32_t bvm_kms_rotate(bvm_kms_t* kms, const char* kid) {
   if (kms->sealed) return BVM_ERR_SEALED;
   if (kms->krl.count(kid) > 0) return BVM_ERR_REVOKED;
   KeySlot slot;
-  derive_keypair(kms->root_key, kid, slot);
+  derive_keypair(kms->root_ptr(), kid, slot);
   kms->keys[kid] = slot;
   kms->active_kid = kid;
   return BVM_OK;
@@ -211,7 +221,7 @@ BVM_API int32_t bvm_kms_derive_key(const bvm_kms_t* kms,
   std::lock_guard<std::mutex> lk(kms->mu);
   if (kms->sealed) return BVM_ERR_SEALED;
   uint8_t prk[32]{};
-  bvm_hkdf_extract(nullptr, 0, kms->root_key, 32, prk);
+  bvm_hkdf_extract(nullptr, 0, kms->root_ptr(), 32, prk);
   const int32_t st = bvm_hkdf_expand(prk, info, info_len, out_key, 32);
   bvm_secure_zero(prk, sizeof(prk));
   return st;

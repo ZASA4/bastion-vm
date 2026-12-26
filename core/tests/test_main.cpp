@@ -46,6 +46,7 @@ int run_quorum_tests();
 int run_vault_tests();
 int run_stream_vault_tests();
 int run_kms_tests();
+int run_enclave_mem_tests();
 int run_wal_tests();
 int run_temporal_tests();
 int run_hierarchy_tests();
@@ -135,6 +136,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "kms") {
     g_failures += run_kms_tests();
+  }
+  if (filter.empty() || filter == "enclave_mem") {
+    g_failures += run_enclave_mem_tests();
   }
   if (filter.empty() || filter == "wal") {
     g_failures += run_wal_tests();
