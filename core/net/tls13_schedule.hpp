@@ -25,17 +25,17 @@ inline int32_t hkdf_expand_label(const uint8_t secret[32], const char* label,
                                  uint8_t* out, size_t out_len) {
   const size_t ll = std::strlen(label);
   const size_t full_ll = 6u + ll;  // "tls13 " + label
-  std::vector<uint8_t> info;
-  info.reserve(4u + full_ll + ctx_len);
-  info.push_back(static_cast<uint8_t>((out_len >> 8) & 0xffu));
-  info.push_back(static_cast<uint8_t>(out_len & 0xffu));
-  info.push_back(static_cast<uint8_t>(full_ll));
-  static const char pfx[] = "tls13 ";
-  info.insert(info.end(), pfx, pfx + 6u);
-  info.insert(info.end(), label, label + ll);
-  info.push_back(static_cast<uint8_t>(ctx_len));
-  if (ctx_len > 0 && ctx != nullptr) info.insert(info.end(), ctx, ctx + ctx_len);
-  return bvm_hkdf_expand(secret, info.data(), info.size(), out, out_len);
+  const size_t total = 4u + full_ll + ctx_len;
+  uint8_t info[512]{};
+  if (total > sizeof(info) || full_ll > 255u || ctx_len > 255u) return BVM_ERR_INVALID_ARG;
+  info[0] = static_cast<uint8_t>((out_len >> 8) & 0xffu);
+  info[1] = static_cast<uint8_t>(out_len & 0xffu);
+  info[2] = static_cast<uint8_t>(full_ll);
+  std::memcpy(info + 3u, "tls13 ", 6u);
+  std::memcpy(info + 9u, label, ll);
+  info[9u + ll] = static_cast<uint8_t>(ctx_len);
+  if (ctx_len > 0 && ctx != nullptr) std::memcpy(info + 10u + ll, ctx, ctx_len);
+  return bvm_hkdf_expand(secret, info, total, out, out_len);
 }
 
 inline void derive_secret(const uint8_t secret[32], const char* label,
