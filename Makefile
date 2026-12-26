@@ -51,6 +51,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/vm/register_vm.cpp \
   core/vm/fixed_decimal_vm.cpp \
   core/vm/jit_compiler.cpp \
+  core/vm/bytecode_verifier.cpp \
   core/vm/policy_bundle.cpp \
   core/vm/policy_prover.cpp \
   core/vm/temporal_ltl.cpp \
@@ -125,6 +126,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_packs.cpp \
   core/tests/test_vm.cpp \
   core/tests/test_jit_vm.cpp \
+  core/tests/test_static_verify.cpp \
   core/tests/test_bundle.cpp \
   core/tests/test_prover.cpp \
   core/tests/test_ifc.cpp \

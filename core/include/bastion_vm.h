@@ -49,6 +49,7 @@
 #include "bvm_siem.h"
 #include "bvm_smt_prover.h"
 #include "bvm_ssrf.h"
+#include "bvm_static_verify.h"
 #include "bvm_stream_vault.h"
 #include "bvm_temporal.h"
 #include "bvm_tenant.h"

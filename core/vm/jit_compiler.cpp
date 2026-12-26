@@ -1,4 +1,5 @@
 #include "bvm_jit.h"
+#include "bvm_static_verify.h"
 #include "vm/jit_x86.hpp"
 
 #include <cstddef>
@@ -208,7 +209,7 @@ extern "C" {
 
 BVM_API int32_t bvm_jit_compile(const bvm_program_t* prog, bvm_jit_prog_t** out_jit) {
   if (!prog || !out_jit) return BVM_ERR_INVALID_ARG;
-  const int32_t vr = bvm_validate_program(prog);
+  const int32_t vr = bvm_verify_bytecode(prog, nullptr);
   if (vr != BVM_OK) return vr;
   auto* j = new bvm_jit_prog();
   j->prog = *prog;

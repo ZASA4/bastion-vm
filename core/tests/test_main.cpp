@@ -47,6 +47,7 @@ int run_smt_prover_tests();
 int run_packs_tests();
 int run_vm_tests();
 int run_jit_vm_tests();
+int run_static_verify_tests();
 int run_bundle_tests();
 int run_prover_tests();
 int run_ifc_tests();
@@ -121,6 +122,7 @@ static const SuiteEntry kSuites[] = {
   {"packs", run_packs_tests},
   {"vm", run_vm_tests},
   {"jit_vm", run_jit_vm_tests},
+  {"static_verify", run_static_verify_tests},
   {"bundle", run_bundle_tests},
   {"prover", run_prover_tests},
   {"ifc", run_ifc_tests},
