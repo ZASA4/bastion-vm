@@ -25,6 +25,7 @@ endif
 
 BUILD_DIR := build
 LIB_SRCS := core/src/bvm_core.cpp \
+  core/src/tenant_isolation.cpp \
   core/crypto/sha_hash.cpp \
   core/crypto/aes256_gcm.cpp \
   core/crypto/kms_envelope.cpp \
@@ -144,6 +145,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_dlp.cpp \
   core/tests/test_siem.cpp \
   core/tests/test_forensics.cpp \
+  core/tests/test_tenant.cpp \
   core/tests/test_budget.cpp \
   core/tests/test_anomaly.cpp \
   core/tests/test_shadow.cpp \
