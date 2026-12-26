@@ -88,6 +88,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/net/tls13_engine.cpp \
   core/net/cluster_gossip.cpp \
   core/net/signed_raft.cpp \
+  core/net/shm_ring_ipc.cpp \
   core/firewall/anomaly_guard.cpp \
   core/vm/shadow_replay.cpp \
   core/src/license_engine.cpp \
@@ -104,6 +105,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_cluster.cpp \
   core/tests/test_raft.cpp \
   core/tests/test_dst_chaos.cpp \
+  core/tests/test_shm_ipc.cpp \
   core/tests/test_rollout.cpp \
   core/tests/test_smt_prover.cpp \
   core/tests/test_vm.cpp \
