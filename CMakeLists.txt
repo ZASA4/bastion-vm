@@ -53,6 +53,7 @@ set(BVM_LIB_SRCS
   core/auth/identity_abac.cpp
   core/firewall/injection_guard.cpp
   core/firewall/multimodal_guard.cpp
+  core/firewall/model_artifact_guard.cpp
   core/firewall/sql_ast_guard.cpp
   core/firewall/shell_ast_guard.cpp
   core/firewall/i18n_homoglyph.cpp

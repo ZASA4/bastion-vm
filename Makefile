@@ -63,6 +63,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/auth/identity_abac.cpp \
   core/firewall/injection_guard.cpp \
   core/firewall/multimodal_guard.cpp \
+  core/firewall/model_artifact_guard.cpp \
   core/firewall/sql_ast_guard.cpp \
   core/firewall/shell_ast_guard.cpp \
   core/firewall/i18n_homoglyph.cpp \
@@ -134,6 +135,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_auth.cpp \
   core/tests/test_injection.cpp \
   core/tests/test_multimodal.cpp \
+  core/tests/test_model_guard.cpp \
   core/tests/test_ast_guard.cpp \
   core/tests/test_i18n_deep.cpp \
   core/tests/test_mcp_pin.cpp \
