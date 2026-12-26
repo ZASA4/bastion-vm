@@ -44,6 +44,7 @@ int run_prover_tests();
 int run_ifc_tests();
 int run_auth_tests();
 int run_injection_tests();
+int run_ast_guard_tests();
 int run_caps_tests();
 int run_quorum_tests();
 int run_vault_tests();
@@ -133,6 +134,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "injection") {
     g_failures += run_injection_tests();
+  }
+  if (filter.empty() || filter == "ast_guard") {
+    g_failures += run_ast_guard_tests();
   }
   if (filter.empty() || filter == "caps") {
     g_failures += run_caps_tests();

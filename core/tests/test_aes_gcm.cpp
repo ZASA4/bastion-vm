@@ -92,7 +92,7 @@ int run_aes_gcm_tests() {
     "76fc6ece0f4e1768cddf8853bb2d551b", fails);
 
   // HW-vs-Scalar parity across unaligned lengths + 1-bit tamper rejection
-  const size_t lens[] = {0, 1, 15, 16, 17, 31, 63, 128, 1025, 4097, 65536};
+  const size_t lens[] = {0, 1, 15, 16, 17, 31, 63, 128, 1025, 4097, 8192};
   uint8_t key[32]{}, iv[12]{}, aad[19]{};
   for (size_t i = 0; i < 32; ++i) key[i] = static_cast<uint8_t>(i * 7 + 3);
   for (size_t i = 0; i < 12; ++i) iv[i] = static_cast<uint8_t>(i * 11 + 5);

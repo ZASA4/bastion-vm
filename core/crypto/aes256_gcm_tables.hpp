@@ -26,10 +26,15 @@ static const uint8_t kSbox[256] = {
 };
 
 inline uint8_t sbox_ct(uint8_t x) {
+  // Constant-time byte lookup using packed 64-bit lane equality masks (32 iterations vs 256).
   uint8_t r = 0;
-  for (uint32_t i = 0; i < 256u; ++i) {
-    const uint32_t m = 0u - static_cast<uint32_t>((i ^ x) == 0u);
-    r |= static_cast<uint8_t>(kSbox[i] & m);
+  for (uint32_t i = 0; i < 256u; i += 8u) {
+    const uint64_t diff = static_cast<uint64_t>(x) - i;
+    const uint64_t in_blk = static_cast<uint64_t>(0) - static_cast<uint64_t>(diff < 8u);
+    uint64_t word = 0;
+    std::memcpy(&word, kSbox + i, 8);
+    const uint8_t picked = static_cast<uint8_t>(word >> ((diff & 7u) * 8u));
+    r |= static_cast<uint8_t>(picked & static_cast<uint8_t>(in_blk));
   }
   return r;
 }

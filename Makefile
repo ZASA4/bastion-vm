@@ -54,6 +54,8 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/ifc/taint_engine.cpp \
   core/auth/identity_abac.cpp \
   core/firewall/injection_guard.cpp \
+  core/firewall/sql_ast_guard.cpp \
+  core/firewall/shell_ast_guard.cpp \
   core/firewall/schema_linear_guard.cpp \
   core/firewall/ssrf_egress.cpp \
   core/wire/provider_parser.cpp \
@@ -103,6 +105,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_ifc.cpp \
   core/tests/test_auth.cpp \
   core/tests/test_injection.cpp \
+  core/tests/test_ast_guard.cpp \
   core/tests/test_caps.cpp \
   core/tests/test_quorum.cpp \
   core/tests/test_vault.cpp \

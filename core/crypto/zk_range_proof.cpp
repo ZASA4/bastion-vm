@@ -66,15 +66,41 @@ Point generator_h() {
   return kH;
 }
 
+struct HTable {
+  Point win[64][8];
+  Point top;
+  explicit HTable(const Point& h) {
+    Point cur = h;
+    for (int i = 0; i < 64; ++i) {
+      win[i][0] = cur;
+      for (int j = 1; j < 8; ++j) win[i][j] = bvm_ed::pt_add(win[i][j - 1], cur);
+      cur = bvm_ed_int::pt_double(bvm_ed_int::pt_double(bvm_ed_int::pt_double(bvm_ed_int::pt_double(cur))));
+    }
+    top = cur;
+  }
+};
+
+Point pt_h_mul(const uint8_t s[32]) {
+  static const HTable tbl(generator_h());
+  Point r = bvm_ed::pt_zero();
+  int carry = 0;
+  for (int i = 0; i < 64; ++i) {
+    int nib = static_cast<int>((s[i >> 1] >> ((i & 1) * 4)) & 0x0fu) + carry;
+    carry = 0;
+    if (nib > 8) { nib -= 16; carry = 1; }
+    if (nib > 0) r = bvm_ed::pt_add(r, tbl.win[i][nib - 1]);
+    else if (nib < 0) r = bvm_ed::pt_add(r, bvm_ed_int::pt_neg(tbl.win[i][-nib - 1]));
+  }
+  if (carry != 0) r = bvm_ed::pt_add(r, tbl.top);
+  return r;
+}
+
 Point pedersen_commit_pt(uint64_t value, const uint8_t blinding[32]) {
-  uint8_t vs[32]{}, rb[32]{};
+  uint8_t vs[32]{}, rb[32]{}, wide[64]{};
   sc_from_u64(vs, value);
-  uint8_t wide[64]{};
   std::memcpy(wide, blinding, 32);
   bvm_ed_int::sc_reduce(rb, wide);
-  Point vg = bvm_ed_int::pt_base_mul(vs);
-  Point rh = bvm_ed::pt_scalarmult(generator_h(), rb);
-  return bvm_ed::pt_add(vg, rh);
+  return bvm_ed::pt_add(bvm_ed_int::pt_base_mul(vs), pt_h_mul(rb));
 }
 
 void fiat_shamir_or(const uint8_t* ctx, size_t ctx_len, uint8_t side, uint32_t bit,
@@ -100,68 +126,50 @@ void prove_bit_or(uint32_t bit_val, uint8_t side, uint32_t bit, const uint8_t r_
   uint8_t p2[32]{}, val_s[32]{};
   sc_pow2(p2, bit);
   if (bit_val) std::memcpy(val_s, p2, 32);
-  const Point H = generator_h();
   const Point G2 = bvm_ed_int::pt_base_mul(p2);
-  const Point C = bvm_ed::pt_add(bvm_ed_int::pt_base_mul(val_s), bvm_ed::pt_scalarmult(H, r_i));
+  const Point C = bvm_ed::pt_add(bvm_ed_int::pt_base_mul(val_s), pt_h_mul(r_i));
   bvm_ed::pt_encode(out_commit, C);
-
   uint8_t k[32]{}, e_sim[32]{}, s_sim[32]{};
   derive_scalar(seed, side ? "hk" : "lk", bit, k);
   derive_scalar(seed, side ? "he" : "le", bit, e_sim);
   derive_scalar(seed, side ? "hs" : "ls", bit, s_sim);
-
   uint8_t a0_enc[32]{}, a1_enc[32]{};
   if (bit_val == 0u) {
-    bvm_ed::pt_encode(a0_enc, bvm_ed::pt_scalarmult(H, k));
+    bvm_ed::pt_encode(a0_enc, pt_h_mul(k));
     Point C1 = bvm_ed::pt_add(C, bvm_ed_int::pt_neg(G2));
-    Point A1 = bvm_ed::pt_add(bvm_ed::pt_scalarmult(H, s_sim),
-                              bvm_ed_int::pt_neg(bvm_ed::pt_scalarmult(C1, e_sim)));
+    Point A1 = bvm_ed::pt_add(pt_h_mul(s_sim), bvm_ed_int::pt_straus_neg_mul(e_sim, C1));
     bvm_ed::pt_encode(a1_enc, A1);
     uint8_t e_all[32]{}, e0[32]{}, s0[32]{};
     fiat_shamir_or(ctx, ctx_len, side, bit, out_commit, a0_enc, a1_enc, e_all);
     sc_sub(e0, e_all, e_sim);
     bvm_ed_int::sc_muladd(s0, e0, r_i, k);
-    std::memcpy(out_sigma + 0,  e0,    32);
-    std::memcpy(out_sigma + 32, e_sim, 32);
-    std::memcpy(out_sigma + 64, s0,    32);
-    std::memcpy(out_sigma + 96, s_sim, 32);
+    std::memcpy(out_sigma + 0, e0, 32); std::memcpy(out_sigma + 32, e_sim, 32);
+    std::memcpy(out_sigma + 64, s0, 32); std::memcpy(out_sigma + 96, s_sim, 32);
   } else {
-    Point A0 = bvm_ed::pt_add(bvm_ed::pt_scalarmult(H, s_sim),
-                              bvm_ed_int::pt_neg(bvm_ed::pt_scalarmult(C, e_sim)));
+    Point A0 = bvm_ed::pt_add(pt_h_mul(s_sim), bvm_ed_int::pt_straus_neg_mul(e_sim, C));
     bvm_ed::pt_encode(a0_enc, A0);
-    bvm_ed::pt_encode(a1_enc, bvm_ed::pt_scalarmult(H, k));
+    bvm_ed::pt_encode(a1_enc, pt_h_mul(k));
     uint8_t e_all[32]{}, e1[32]{}, s1[32]{};
     fiat_shamir_or(ctx, ctx_len, side, bit, out_commit, a0_enc, a1_enc, e_all);
     sc_sub(e1, e_all, e_sim);
     bvm_ed_int::sc_muladd(s1, e1, r_i, k);
-    std::memcpy(out_sigma + 0,  e_sim, 32);
-    std::memcpy(out_sigma + 32, e1,    32);
-    std::memcpy(out_sigma + 64, s_sim, 32);
-    std::memcpy(out_sigma + 96, s1,    32);
+    std::memcpy(out_sigma + 0, e_sim, 32); std::memcpy(out_sigma + 32, e1, 32);
+    std::memcpy(out_sigma + 64, s_sim, 32); std::memcpy(out_sigma + 96, s1, 32);
   }
   bvm_secure_zero(k, 32);
 }
 
 bool verify_bit_or(uint8_t side, uint32_t bit, const uint8_t c_enc[32],
                    const uint8_t sigma[128], const uint8_t* ctx, size_t ctx_len) {
-  const uint8_t* e0 = sigma;
-  const uint8_t* e1 = sigma + 32;
-  const uint8_t* s0 = sigma + 64;
-  const uint8_t* s1 = sigma + 96;
+  const uint8_t* e0 = sigma, *e1 = sigma + 32, *s0 = sigma + 64, *s1 = sigma + 96;
   if (!bvm_ed_int::sc_is_canonical(e0) || !bvm_ed_int::sc_is_canonical(e1) ||
-      !bvm_ed_int::sc_is_canonical(s0) || !bvm_ed_int::sc_is_canonical(s1)) {
-    return false;
-  }
+      !bvm_ed_int::sc_is_canonical(s0) || !bvm_ed_int::sc_is_canonical(s1)) return false;
   Point C;
   if (!bvm_ed::pt_decode(C, c_enc) || bvm_ed_int::is_small_order(C)) return false;
-  uint8_t p2[32]{};
-  sc_pow2(p2, bit);
-  const Point H = generator_h();
+  uint8_t p2[32]{}; sc_pow2(p2, bit);
   const Point C1 = bvm_ed::pt_add(C, bvm_ed_int::pt_neg(bvm_ed_int::pt_base_mul(p2)));
-  const Point A0 = bvm_ed::pt_add(bvm_ed::pt_scalarmult(H, s0),
-                                  bvm_ed_int::pt_neg(bvm_ed::pt_scalarmult(C, e0)));
-  const Point A1 = bvm_ed::pt_add(bvm_ed::pt_scalarmult(H, s1),
-                                  bvm_ed_int::pt_neg(bvm_ed::pt_scalarmult(C1, e1)));
+  const Point A0 = bvm_ed::pt_add(pt_h_mul(s0), bvm_ed_int::pt_straus_neg_mul(e0, C));
+  const Point A1 = bvm_ed::pt_add(pt_h_mul(s1), bvm_ed_int::pt_straus_neg_mul(e1, C1));
   uint8_t a0_enc[32]{}, a1_enc[32]{}, e_all[32]{}, e_sum[32]{};
   bvm_ed::pt_encode(a0_enc, A0);
   bvm_ed::pt_encode(a1_enc, A1);
