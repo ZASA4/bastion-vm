@@ -2,6 +2,8 @@
 #include "tests/test_fuzz_part2.hpp"
 #include "tests/test_fuzz_part3.hpp"
 #include "tests/test_fuzz_part4.hpp"
+#include "tests/test_fuzz_part5.hpp"
+#include "tests/test_fuzz_part6.hpp"
 
 #include <cstdio>
 
@@ -30,8 +32,15 @@ int run_diff_fuzz_tests() {
   fails += bvm_fuzz::fuzz_dlp_entropy_20000(rng, passed);
   fails += bvm_fuzz::fuzz_cluster_crdt_20000(rng, passed);
   fails += bvm_fuzz::fuzz_simd_aead_parity_20000(rng, passed);
-  if (passed != 250000 || fails != 0) {
-    std::fprintf(stderr, "FAIL[diff_fuzz]: passed=%d/250000 fails=%d\n", passed, fails);
+  // Phase 7 expansion (+750,000 cases -> 1,000,000 total)
+  fails += bvm_fuzz::fuzz_jit_vs_vm_150000(rng, passed);
+  fails += bvm_fuzz::fuzz_hw_vs_scalar_120000(rng, passed);
+  fails += bvm_fuzz::fuzz_bvm2_decimal_120000(rng, passed);
+  fails += bvm_fuzz::fuzz_ast_i18n_mcp_150000(rng, passed);
+  fails += bvm_fuzz::fuzz_hitl_tenant_auditor_100000(rng, passed);
+  fails += bvm_fuzz::fuzz_ws_h2_shm_crypto_110000(rng, passed);
+  if (passed != 1000000 || fails != 0) {
+    std::fprintf(stderr, "FAIL[diff_fuzz]: passed=%d/1000000 fails=%d\n", passed, fails);
     return fails > 0 ? fails : 1;
   }
   return 0;
