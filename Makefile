@@ -163,7 +163,8 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_anomaly.cpp \
   core/tests/test_shadow.cpp \
   core/tests/test_license.cpp \
-  core/tests/test_diff_fuzz.cpp
+  core/tests/test_diff_fuzz.cpp \
+  core/tests/test_evo_fuzz.cpp
 
 REL_LIB := $(BUILD_DIR)/libbastion_vm.$(LIB_EXT)
 REL_TEST := $(BUILD_DIR)/test_suite
