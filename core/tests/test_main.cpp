@@ -29,6 +29,7 @@ static void test_core_abi() {
 int run_crypto_tests();
 int run_aes_gcm_tests();
 int run_pqc_tests();
+int run_mldsa_tests();
 int run_tunnel_tests();
 int run_post_tests();
 int run_cluster_tests();
@@ -82,6 +83,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "pqc") {
     g_failures += run_pqc_tests();
+  }
+  if (filter.empty() || filter == "mldsa") {
+    g_failures += run_mldsa_tests();
   }
   if (filter.empty() || filter == "tunnel") {
     g_failures += run_tunnel_tests();

@@ -31,6 +31,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/crypto/keccak_shake.cpp \
   core/crypto/mlkem768.cpp \
   core/crypto/mlkem_hybrid.cpp \
+  core/crypto/mldsa65.cpp \
   core/crypto/chacha20_poly1305.cpp \
   core/crypto/ed25519.cpp \
   core/crypto/ed25519_batch.cpp \
@@ -81,6 +82,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_crypto.cpp \
   core/tests/test_aes_gcm.cpp \
   core/tests/test_pqc.cpp \
+  core/tests/test_mldsa.cpp \
   core/tests/test_tunnel.cpp \
   core/tests/test_post.cpp \
   core/tests/test_cluster.cpp \
