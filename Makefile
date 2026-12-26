@@ -100,6 +100,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_post.cpp \
   core/tests/test_cluster.cpp \
   core/tests/test_raft.cpp \
+  core/tests/test_dst_chaos.cpp \
   core/tests/test_rollout.cpp \
   core/tests/test_smt_prover.cpp \
   core/tests/test_vm.cpp \

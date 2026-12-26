@@ -36,6 +36,7 @@ int run_tls13_tests();
 int run_post_tests();
 int run_cluster_tests();
 int run_raft_tests();
+int run_dst_chaos_tests();
 int run_rollout_tests();
 int run_smt_prover_tests();
 int run_vm_tests();
@@ -113,6 +114,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "raft") {
     g_failures += run_raft_tests();
+  }
+  if (filter.empty() || filter == "dst") {
+    g_failures += run_dst_chaos_tests();
   }
   if (filter.empty() || filter == "rollout") {
     g_failures += run_rollout_tests();
