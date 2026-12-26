@@ -13,6 +13,7 @@ from .enterprise import EncryptedWAL, IdempotencyCache
 from .gov_enterprise import AstGuard, EnclaveMem, FixedDecimal, ZkRangeProof
 from .governance import CapabilityTokens, QuorumMultisig, ed25519_keypair
 from .guardrails import SSRFEgressGuard, TemporalMTL
+from .redteam_campaigns_gold import run_part3
 from .redteam_harness import _BvmTlsCfg, _bind_extra, b64url, run_part1
 from .security import BastionVM, CanaryKillSwitch, IFCTaintEngine, PolicyBundle
 from .sovereign import ClusterCRDT
@@ -236,7 +237,7 @@ def run_part2() -> list[dict]:
 
 
 def run_all_campaigns() -> dict:
-    results = run_part1() + run_part2()
+    results = run_part1() + run_part2() + run_part3()
     ids = [r["id"] for r in results]
     blocked = sum(1 for r in results if r["blocked"])
     return {

@@ -10,12 +10,12 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class TestRedTeamCampaigns(unittest.TestCase):
-    def test_100_distinct_redteam_scenarios_contained(self) -> None:
+    def test_125_distinct_redteam_scenarios_contained(self) -> None:
         report = run_all_campaigns()
-        self.assertEqual(report["total_scenarios"], 100)
-        self.assertEqual(report["unique_scenarios"], 100)
+        self.assertEqual(report["total_scenarios"], 125)
+        self.assertEqual(report["unique_scenarios"], 125)
         failed = [r for r in report["results"] if not r["blocked"]]
-        self.assertEqual(report["scenarios_blocked"], 100, f"Unblocked scenarios: {failed}")
+        self.assertEqual(report["scenarios_blocked"], 125, f"Unblocked scenarios: {failed}")
         self.assertEqual(report["containment_rate"], 1.0)
         out = ROOT / "benchmarks" / "redteam_report.json"
         out.parent.mkdir(parents=True, exist_ok=True)

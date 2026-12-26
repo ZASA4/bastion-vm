@@ -1,8 +1,8 @@
 {
   "version": "1.0.0",
-  "total_scenarios": 100,
-  "unique_scenarios": 100,
-  "scenarios_blocked": 100,
+  "total_scenarios": 125,
+  "unique_scenarios": 125,
+  "scenarios_blocked": 125,
   "containment_rate": 1.0,
   "results": [
     {
@@ -603,6 +603,156 @@
       "id": "RT100",
       "family": "sandbox_escape",
       "defense": "Shell/Seatbelt Containment",
+      "blocked": true
+    },
+    {
+      "id": "RT101",
+      "family": "x509_pki",
+      "defense": "Strict Canonical ASN.1 DER",
+      "blocked": true
+    },
+    {
+      "id": "RT102",
+      "family": "x509_pki",
+      "defense": "BasicConstraints CA:TRUE Check",
+      "blocked": true
+    },
+    {
+      "id": "RT103",
+      "family": "x509_pki",
+      "defense": "Signed CRL Revocation Check",
+      "blocked": true
+    },
+    {
+      "id": "RT104",
+      "family": "x509_pki",
+      "defense": "Validity Window Check",
+      "blocked": true
+    },
+    {
+      "id": "RT105",
+      "family": "x509_pki",
+      "defense": "SAN SPIFFE Trust-Domain Pin",
+      "blocked": true
+    },
+    {
+      "id": "RT106",
+      "family": "frost_threshold",
+      "defense": "Feldman VSS Share Check",
+      "blocked": true
+    },
+    {
+      "id": "RT107",
+      "family": "frost_threshold",
+      "defense": "Partial Sig Blame Attribution",
+      "blocked": true
+    },
+    {
+      "id": "RT108",
+      "family": "zk_set_member",
+      "defense": "CDS 1-of-K Schnorr OR-Proof",
+      "blocked": true
+    },
+    {
+      "id": "RT109",
+      "family": "zk_set_member",
+      "defense": "CDS 1-of-K Non-Member Reject",
+      "blocked": true
+    },
+    {
+      "id": "RT110",
+      "family": "ebpf_verifier",
+      "defense": "Pre-JIT Bounds Check",
+      "blocked": true
+    },
+    {
+      "id": "RT111",
+      "family": "ebpf_verifier",
+      "defense": "Uninitialized Register Check",
+      "blocked": true
+    },
+    {
+      "id": "RT112",
+      "family": "ebpf_verifier",
+      "defense": "Acyclic DAG Loop Check",
+      "blocked": true
+    },
+    {
+      "id": "RT113",
+      "family": "ebpf_verifier",
+      "defense": "Opcode Allowlist Check",
+      "blocked": true
+    },
+    {
+      "id": "RT114",
+      "family": "ebpf_verifier",
+      "defense": "All-Path Return Proof",
+      "blocked": true
+    },
+    {
+      "id": "RT115",
+      "family": "multimodal_guard",
+      "defense": "PNG tEXt/EXIF Scanner",
+      "blocked": true
+    },
+    {
+      "id": "RT116",
+      "family": "multimodal_guard",
+      "defense": "JPEG COM Marker Scanner",
+      "blocked": true
+    },
+    {
+      "id": "RT117",
+      "family": "multimodal_guard",
+      "defense": "PDF /OpenAction JS Scanner",
+      "blocked": true
+    },
+    {
+      "id": "RT118",
+      "family": "multimodal_guard",
+      "defense": "Leetspeak/ROT13 De-obfuscator",
+      "blocked": true
+    },
+    {
+      "id": "RT119",
+      "family": "model_supply_chain",
+      "defense": "Pickle Opcode Analyzer (p0)",
+      "blocked": true
+    },
+    {
+      "id": "RT120",
+      "family": "model_supply_chain",
+      "defense": "Pickle Opcode Analyzer (p2)",
+      "blocked": true
+    },
+    {
+      "id": "RT121",
+      "family": "model_supply_chain",
+      "defense": "Safetensors Overlap Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT122",
+      "family": "model_supply_chain",
+      "defense": "GGUF Jinja2 SSTI Scanner",
+      "blocked": true
+    },
+    {
+      "id": "RT123",
+      "family": "grpc_wire_hsm",
+      "defense": "Protobuf Varint Overflow Guard",
+      "blocked": true
+    },
+    {
+      "id": "RT124",
+      "family": "grpc_wire_hsm",
+      "defense": "gRPC Frame Bounds Validator",
+      "blocked": true
+    },
+    {
+      "id": "RT125",
+      "family": "grpc_wire_hsm",
+      "defense": "HSM Key-Usage Enforcement",
       "blocked": true
     }
   ]

@@ -4,6 +4,7 @@
 #include "tests/test_fuzz_part4.hpp"
 #include "tests/test_fuzz_part5.hpp"
 #include "tests/test_fuzz_part6.hpp"
+#include "tests/test_fuzz_part7.hpp"
 
 #include <cstdio>
 
@@ -39,8 +40,14 @@ int run_diff_fuzz_tests() {
   fails += bvm_fuzz::fuzz_ast_i18n_mcp_150000(rng, passed);
   fails += bvm_fuzz::fuzz_hitl_tenant_auditor_100000(rng, passed);
   fails += bvm_fuzz::fuzz_ws_h2_shm_crypto_110000(rng, passed);
-  if (passed != 1000000 || fails != 0) {
-    std::fprintf(stderr, "FAIL[diff_fuzz]: passed=%d/1000000 fails=%d\n", passed, fails);
+  // Phase 8 Gold-Master expansion (+500,000 cases -> 1,500,000 total)
+  fails += bvm_fuzz::fuzz_ebpf_verify_100000(rng, passed);
+  fails += bvm_fuzz::fuzz_multimodal_100000(rng, passed);
+  fails += bvm_fuzz::fuzz_model_guard_100000(rng, passed);
+  fails += bvm_fuzz::fuzz_grpc_protobuf_100000(rng, passed);
+  fails += bvm_fuzz::fuzz_phase8_crypto_hsm_100000(rng, passed);
+  if (passed != 1500000 || fails != 0) {
+    std::fprintf(stderr, "FAIL[diff_fuzz]: passed=%d/1500000 fails=%d\n", passed, fails);
     return fails > 0 ? fails : 1;
   }
   return 0;
