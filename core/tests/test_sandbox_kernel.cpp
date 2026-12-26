@@ -78,6 +78,18 @@ int run_sandbox_kernel_tests() {
       check_sk(res.exit_code == 42, "network socket blocked by kernel", fails);
     }
   }
+#elif defined(__linux__)
+  // 3. Network socket blocked by Linux seccomp-bpf kernel filter (EPERM).
+  if (::access("/usr/bin/python3", X_OK) == 0) {
+    const char* net_argv[] = {
+      "/usr/bin/python3", "-c",
+      "import errno,socket,sys\ntry:\n s=socket.socket()\n s.close()\n sys.exit(0)\nexcept OSError as e:\n sys.exit(42 if e.errno==errno.EPERM else 43)\n",
+      nullptr
+    };
+    check_sk(bvm_sandbox_run_contained(net_argv, &cfg, out, sizeof(out), &res) == BVM_OK,
+             "linux seccomp net probe ran", fails);
+    check_sk(res.exit_code == 42, "network socket blocked by seccomp-bpf", fails);
+  }
 #endif
 
   fs::remove_all(ws, ec);

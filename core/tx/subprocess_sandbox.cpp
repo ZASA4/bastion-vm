@@ -1,4 +1,5 @@
 #include "bvm_sandbox.h"
+#include "tx/linux_seccomp.hpp"
 
 #include <cerrno>
 #include <chrono>
@@ -124,8 +125,12 @@ int32_t exec_with_limits(const char* const argv[],
       struct rlimit rl{nproc_limit, nproc_limit};
       ::setrlimit(RLIMIT_NPROC, &rl);
     }
+    if (contained && bvm_seccomp::install_network_and_ptrace_filter() != 0) {
+      _exit(125);
+    }
 #else
     (void)nproc_limit;
+    (void)contained;
 #endif
     ::execve(argv[0], const_cast<char* const*>(argv), clean_envp.data());
     _exit(127);
