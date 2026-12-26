@@ -58,7 +58,7 @@ void run_suite_test(uint16_t suite, int& fails) {
   bvm_tls13_conn_t* cli = bvm_tls13_create(&ccfg);
   chk_t13(bvm_tls13_handshake_client(cli, cfd) == BVM_OK, "client handshake", fails);
   for (int i = 0; i < 200; ++i) {
-    uint8_t msg[24]{}, rx[256]{}; size_t n = 0;
+    uint8_t msg[48]{}, rx[256]{}; size_t n = 0;
     std::snprintf(reinterpret_cast<char*>(msg), sizeof(msg), "rec-%04d-hybrid-pq", i);
     const size_t ml = std::strlen(reinterpret_cast<const char*>(msg));
     chk_t13(bvm_tls13_write(cli, cfd, msg, ml) == BVM_OK, "write", fails);

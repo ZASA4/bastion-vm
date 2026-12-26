@@ -62,6 +62,7 @@ int run_schema_tests();
 int run_ssrf_tests();
 int run_sandbox_kernel_tests();
 int run_wire_tests();
+int run_ws_h2_tests();
 int run_cache_tests();
 int run_net_proxy_tests();
 int run_proxy_load_tests();
@@ -192,6 +193,9 @@ int main(int argc, char** argv) {
   }
   if (filter.empty() || filter == "wire") {
     g_failures += run_wire_tests();
+  }
+  if (filter.empty() || filter == "ws_h2") {
+    g_failures += run_ws_h2_tests();
   }
   if (filter.empty() || filter == "cache") {
     g_failures += run_cache_tests();
