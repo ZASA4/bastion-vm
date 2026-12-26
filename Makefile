@@ -43,6 +43,8 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/crypto/kms_keyring.cpp \
   core/crypto/enclave_mem.cpp \
   core/crypto/startup_post.cpp \
+  core/crypto/x509_pki.cpp \
+  core/crypto/x509_chain.cpp \
   core/vm/policy_compiler.cpp \
   core/vm/register_vm.cpp \
   core/vm/fixed_decimal_vm.cpp \
@@ -109,6 +111,7 @@ TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_zk_proof.cpp \
   core/tests/test_tunnel.cpp \
   core/tests/test_tls13.cpp \
+  core/tests/test_x509.cpp \
   core/tests/test_post.cpp \
   core/tests/test_cluster.cpp \
   core/tests/test_raft.cpp \

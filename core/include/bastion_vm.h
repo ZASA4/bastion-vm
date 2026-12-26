@@ -59,6 +59,7 @@
 #include "bvm_wal.h"
 #include "bvm_wire.h"
 #include "bvm_ws_h2.h"
+#include "bvm_x509.h"
 #include "bvm_zk_proof.h"
 
 #endif /* BASTION_VM_H */

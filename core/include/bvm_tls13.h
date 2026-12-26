@@ -49,6 +49,19 @@ BVM_API uint16_t bvm_tls13_active_suite(const bvm_tls13_conn_t* conn);
 BVM_API uint64_t bvm_tls13_tx_seq(const bvm_tls13_conn_t* conn);
 BVM_API uint64_t bvm_tls13_rx_seq(const bvm_tls13_conn_t* conn);
 
+BVM_API int32_t bvm_tls13_pin_peer_key(bvm_tls13_conn_t* conn, const uint8_t peer_pk[32]);
+
+/* Verify peer X.509 v3 DER certificate chain (+ optional CRL & SPIFFE trust domain)
+ * and pin leaf Ed25519 public key into the TLS 1.3 connection config. */
+BVM_API int32_t bvm_tls13_verify_peer_x509(bvm_tls13_conn_t* conn,
+                                           const uint8_t* const* chain_der,
+                                           const size_t* chain_lens, size_t chain_count,
+                                           const uint8_t* root_ca_der, size_t root_ca_len,
+                                           const uint8_t* crl_der, size_t crl_len,
+                                           uint64_t now_unix_s,
+                                           const char* expected_spiffe_domain,
+                                           char* out_spiffe_uri, size_t uri_cap);
+
 #ifdef __cplusplus
 }
 #endif

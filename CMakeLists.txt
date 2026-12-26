@@ -30,6 +30,8 @@ set(BVM_LIB_SRCS
   core/crypto/kms_keyring.cpp
   core/crypto/enclave_mem.cpp
   core/crypto/startup_post.cpp
+  core/crypto/x509_pki.cpp
+  core/crypto/x509_chain.cpp
   core/crypto/capability_tokens.cpp
   core/crypto/quorum_multisig.cpp
   core/vm/policy_compiler.cpp

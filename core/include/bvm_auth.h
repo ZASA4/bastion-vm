@@ -53,6 +53,15 @@ BVM_API int32_t bvm_abac_resolve(const bvm_auth_claims_t* claims,
                                  uint32_t required_clearance,
                                  int* out_allowed);
 
+/* Verify an X.509 v3 DER certificate chain and extract its validated SPIFFE SVID URI. */
+BVM_API int32_t bvm_auth_verify_spiffe_x509(const uint8_t* const* chain_der,
+                                            const size_t* chain_lens, size_t chain_count,
+                                            const uint8_t* root_ca_der, size_t root_ca_len,
+                                            const uint8_t* crl_der, size_t crl_len,
+                                            uint64_t now_unix_s,
+                                            const char* expected_domain,
+                                            char* out_spiffe_uri, size_t uri_cap);
+
 #ifdef __cplusplus
 }
 #endif

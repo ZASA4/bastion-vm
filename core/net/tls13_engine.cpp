@@ -247,4 +247,8 @@ BVM_API int32_t bvm_tls13_key_update(bvm_tls13_conn_t* conn, int fd) {
 BVM_API uint16_t bvm_tls13_active_suite(const bvm_tls13_conn_t* c) { return c ? c->suite : 0u; }
 BVM_API uint64_t bvm_tls13_tx_seq(const bvm_tls13_conn_t* c) { return c ? c->tx.seq : 0u; }
 BVM_API uint64_t bvm_tls13_rx_seq(const bvm_tls13_conn_t* c) { return c ? c->rx.seq : 0u; }
+BVM_API int32_t bvm_tls13_pin_peer_key(bvm_tls13_conn_t* c, const uint8_t pk[32]) {
+  if (!c || !pk) return BVM_ERR_INVALID_ARG;
+  std::memcpy(c->cfg.expected_peer_pk, pk, 32); c->cfg.pin_peer_pk = 1; return BVM_OK;
+}
 }  // extern "C"

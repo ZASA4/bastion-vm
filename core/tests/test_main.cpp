@@ -35,6 +35,7 @@ int run_mldsa_tests();
 int run_zk_proof_tests();
 int run_tunnel_tests();
 int run_tls13_tests();
+int run_x509_tests();
 int run_post_tests();
 int run_cluster_tests();
 int run_raft_tests();
@@ -107,6 +108,7 @@ static const SuiteEntry kSuites[] = {
   {"zk", run_zk_proof_tests},
   {"tunnel", run_tunnel_tests},
   {"tls13", run_tls13_tests},
+  {"x509", run_x509_tests},
   {"post", run_post_tests},
   {"cluster", run_cluster_tests},
   {"raft", run_raft_tests},
