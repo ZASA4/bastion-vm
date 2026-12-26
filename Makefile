@@ -13,6 +13,9 @@ ifeq ($(UNAME_S),Darwin)
   SHLIB_FLAGS := -dynamiclib -Wl,-install_name,@rpath/libbastion_vm.dylib
   ASAN_FLAGS := -fsanitize=address,undefined -fno-omit-frame-pointer -O1 -g
   TSAN_FLAGS := -fsanitize=thread -fno-omit-frame-pointer -O1 -g
+  ifeq ($(shell uname -m),arm64)
+    CXXFLAGS_BASE += -march=armv8-a+crypto
+  endif
 else
   LIB_EXT := so
   SHLIB_FLAGS := -shared -Wl,-soname,libbastion_vm.so
@@ -23,6 +26,8 @@ endif
 BUILD_DIR := build
 LIB_SRCS := core/src/bvm_core.cpp \
   core/crypto/sha_hash.cpp \
+  core/crypto/aes256_gcm.cpp \
+  core/crypto/kms_envelope.cpp \
   core/crypto/keccak_shake.cpp \
   core/crypto/mlkem768.cpp \
   core/crypto/mlkem_hybrid.cpp \
@@ -74,6 +79,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/src/hot_arena.cpp
 TEST_SRCS := core/tests/test_main.cpp \
   core/tests/test_crypto.cpp \
+  core/tests/test_aes_gcm.cpp \
   core/tests/test_pqc.cpp \
   core/tests/test_tunnel.cpp \
   core/tests/test_post.cpp \
