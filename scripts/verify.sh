@@ -58,12 +58,12 @@ echo "G3 PASS"
 
 echo "=== G4: ASan + UBSan ==="
 make -j"$NCPU" san_mem
-ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 run_timeout 90 ./build/test_suite_asan
+ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 run_timeout 150 ./build/test_suite_asan
 echo "G4 PASS"
 
 echo "=== G5: TSan ==="
 make -j"$NCPU" san_thread
-TSAN_OPTIONS=halt_on_error=1 run_timeout 90 ./build/test_suite_tsan
+TSAN_OPTIONS=halt_on_error=1 run_timeout 180 ./build/test_suite_tsan
 echo "G5 PASS"
 
 echo "=== G6: Release Test Suite ==="

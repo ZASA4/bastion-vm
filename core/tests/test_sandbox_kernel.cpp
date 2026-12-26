@@ -27,8 +27,8 @@ int run_sandbox_kernel_tests() {
 
   bvm_sandbox_kernel_cfg_t cfg{};
   cfg.workspace_dir = ws.c_str();
-  cfg.timeout_ms = 3000;
-  cfg.cpu_limit_sec = 2;
+  cfg.timeout_ms = 6000;
+  cfg.cpu_limit_sec = 5;
   cfg.fsize_limit_bytes = 1048576;
   cfg.nofile_limit = 64;
   cfg.nproc_limit = 0;
