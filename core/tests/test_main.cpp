@@ -14,7 +14,8 @@ static void check(bool cond, const char* name) {
   }
 }
 
-static void test_core_abi() {
+static int run_core_abi() {
+  const int before = g_failures;
   check(std::strcmp(bvm_version(), "1.0.0") == 0, "bvm_version == 1.0.0");
   check(bvm_abi_version() == 1u, "bvm_abi_version == 1");
   const uint32_t caps = bvm_platform_caps();
@@ -24,6 +25,7 @@ static void test_core_abi() {
   check(std::strcmp(bvm_status_str(BVM_ERR_FUEL_EXHAUSTED), "FUEL_EXHAUSTED") == 0,
         "status FUEL_EXHAUSTED");
   check(std::strcmp(bvm_status_str(999), "UNKNOWN") == 0, "status UNKNOWN");
+  return g_failures - before;
 }
 
 int run_crypto_tests();
@@ -75,6 +77,7 @@ int run_siem_tests();
 int run_forensics_tests();
 int run_tenant_tests();
 int run_hitl_tests();
+int run_metering_tests();
 int run_canary_tests();
 int run_tx_tests();
 int run_ledger_tests();
@@ -84,184 +87,80 @@ int run_shadow_tests();
 int run_license_tests();
 int run_diff_fuzz_tests();
 
+struct SuiteEntry {
+  const char* name;
+  int (*fn)();
+};
+
+static const SuiteEntry kSuites[] = {
+  {"core", run_core_abi},
+  {"crypto", run_crypto_tests},
+  {"aes_gcm", run_aes_gcm_tests},
+  {"pqc", run_pqc_tests},
+  {"mldsa", run_mldsa_tests},
+  {"zk", run_zk_proof_tests},
+  {"tunnel", run_tunnel_tests},
+  {"tls13", run_tls13_tests},
+  {"post", run_post_tests},
+  {"cluster", run_cluster_tests},
+  {"raft", run_raft_tests},
+  {"dst", run_dst_chaos_tests},
+  {"shm_ipc", run_shm_ipc_tests},
+  {"rollout", run_rollout_tests},
+  {"smt", run_smt_prover_tests},
+  {"packs", run_packs_tests},
+  {"vm", run_vm_tests},
+  {"jit_vm", run_jit_vm_tests},
+  {"bundle", run_bundle_tests},
+  {"prover", run_prover_tests},
+  {"ifc", run_ifc_tests},
+  {"auth", run_auth_tests},
+  {"injection", run_injection_tests},
+  {"ast_guard", run_ast_guard_tests},
+  {"i18n_deep", run_i18n_deep_tests},
+  {"mcp_pin", run_mcp_pin_tests},
+  {"phase4", run_phase4_integration_tests},
+  {"caps", run_caps_tests},
+  {"quorum", run_quorum_tests},
+  {"vault", run_vault_tests},
+  {"stream_vault", run_stream_vault_tests},
+  {"kms", run_kms_tests},
+  {"enclave_mem", run_enclave_mem_tests},
+  {"wal", run_wal_tests},
+  {"temporal", run_temporal_tests},
+  {"hierarchy", run_hierarchy_tests},
+  {"schema", run_schema_tests},
+  {"ssrf", run_ssrf_tests},
+  {"sandbox_kernel", run_sandbox_kernel_tests},
+  {"wire", run_wire_tests},
+  {"ws_h2", run_ws_h2_tests},
+  {"cache", run_cache_tests},
+  {"net_proxy", run_net_proxy_tests},
+  {"proxy_load", run_proxy_load_tests},
+  {"sse_ka", run_sse_keepalive_tests},
+  {"dlp", run_dlp_tests},
+  {"siem", run_siem_tests},
+  {"forensics", run_forensics_tests},
+  {"tenant", run_tenant_tests},
+  {"hitl", run_hitl_tests},
+  {"metering", run_metering_tests},
+  {"canary", run_canary_tests},
+  {"tx", run_tx_tests},
+  {"ledger", run_ledger_tests},
+  {"budget", run_budget_tests},
+  {"anomaly", run_anomaly_tests},
+  {"shadow", run_shadow_tests},
+  {"license", run_license_tests},
+  {"fuzz", run_diff_fuzz_tests},
+};
+
 int main(int argc, char** argv) {
   std::string filter;
-  if (argc > 1 && argv[1] != nullptr) {
-    filter = argv[1];
-  }
-  if (filter.empty() || filter == "core") {
-    test_core_abi();
-  }
-  if (filter.empty() || filter == "crypto") {
-    g_failures += run_crypto_tests();
-  }
-  if (filter.empty() || filter == "aes_gcm") {
-    g_failures += run_aes_gcm_tests();
-  }
-  if (filter.empty() || filter == "pqc") {
-    g_failures += run_pqc_tests();
-  }
-  if (filter.empty() || filter == "mldsa") {
-    g_failures += run_mldsa_tests();
-  }
-  if (filter.empty() || filter == "zk") {
-    g_failures += run_zk_proof_tests();
-  }
-  if (filter.empty() || filter == "tunnel") {
-    g_failures += run_tunnel_tests();
-  }
-  if (filter.empty() || filter == "tls13") {
-    g_failures += run_tls13_tests();
-  }
-  if (filter.empty() || filter == "post") {
-    g_failures += run_post_tests();
-  }
-  if (filter.empty() || filter == "cluster") {
-    g_failures += run_cluster_tests();
-  }
-  if (filter.empty() || filter == "raft") {
-    g_failures += run_raft_tests();
-  }
-  if (filter.empty() || filter == "dst") {
-    g_failures += run_dst_chaos_tests();
-  }
-  if (filter.empty() || filter == "shm_ipc") {
-    g_failures += run_shm_ipc_tests();
-  }
-  if (filter.empty() || filter == "rollout") {
-    g_failures += run_rollout_tests();
-  }
-  if (filter.empty() || filter == "smt") {
-    g_failures += run_smt_prover_tests();
-  }
-  if (filter.empty() || filter == "packs") {
-    g_failures += run_packs_tests();
-  }
-  if (filter.empty() || filter == "vm") {
-    g_failures += run_vm_tests();
-  }
-  if (filter.empty() || filter == "jit_vm") {
-    g_failures += run_jit_vm_tests();
-  }
-  if (filter.empty() || filter == "bundle") {
-    g_failures += run_bundle_tests();
-  }
-  if (filter.empty() || filter == "prover") {
-    g_failures += run_prover_tests();
-  }
-  if (filter.empty() || filter == "ifc") {
-    g_failures += run_ifc_tests();
-  }
-  if (filter.empty() || filter == "auth") {
-    g_failures += run_auth_tests();
-  }
-  if (filter.empty() || filter == "injection") {
-    g_failures += run_injection_tests();
-  }
-  if (filter.empty() || filter == "ast_guard") {
-    g_failures += run_ast_guard_tests();
-  }
-  if (filter.empty() || filter == "i18n_deep") {
-    g_failures += run_i18n_deep_tests();
-  }
-  if (filter.empty() || filter == "mcp_pin") {
-    g_failures += run_mcp_pin_tests();
-  }
-  if (filter.empty() || filter == "phase4") {
-    g_failures += run_phase4_integration_tests();
-  }
-  if (filter.empty() || filter == "caps") {
-    g_failures += run_caps_tests();
-  }
-  if (filter.empty() || filter == "quorum") {
-    g_failures += run_quorum_tests();
-  }
-  if (filter.empty() || filter == "vault") {
-    g_failures += run_vault_tests();
-  }
-  if (filter.empty() || filter == "stream_vault") {
-    g_failures += run_stream_vault_tests();
-  }
-  if (filter.empty() || filter == "kms") {
-    g_failures += run_kms_tests();
-  }
-  if (filter.empty() || filter == "enclave_mem") {
-    g_failures += run_enclave_mem_tests();
-  }
-  if (filter.empty() || filter == "wal") {
-    g_failures += run_wal_tests();
-  }
-  if (filter.empty() || filter == "temporal") {
-    g_failures += run_temporal_tests();
-  }
-  if (filter.empty() || filter == "hierarchy") {
-    g_failures += run_hierarchy_tests();
-  }
-  if (filter.empty() || filter == "schema") {
-    g_failures += run_schema_tests();
-  }
-  if (filter.empty() || filter == "ssrf") {
-    g_failures += run_ssrf_tests();
-  }
-  if (filter.empty() || filter == "sandbox_kernel") {
-    g_failures += run_sandbox_kernel_tests();
-  }
-  if (filter.empty() || filter == "wire") {
-    g_failures += run_wire_tests();
-  }
-  if (filter.empty() || filter == "ws_h2") {
-    g_failures += run_ws_h2_tests();
-  }
-  if (filter.empty() || filter == "cache") {
-    g_failures += run_cache_tests();
-  }
-  if (filter.empty() || filter == "net_proxy") {
-    g_failures += run_net_proxy_tests();
-  }
-  if (filter.empty() || filter == "proxy_load") {
-    g_failures += run_proxy_load_tests();
-  }
-  if (filter.empty() || filter == "sse_ka") {
-    g_failures += run_sse_keepalive_tests();
-  }
-  if (filter.empty() || filter == "dlp") {
-    g_failures += run_dlp_tests();
-  }
-  if (filter.empty() || filter == "siem") {
-    g_failures += run_siem_tests();
-  }
-  if (filter.empty() || filter == "forensics") {
-    g_failures += run_forensics_tests();
-  }
-  if (filter.empty() || filter == "tenant") {
-    g_failures += run_tenant_tests();
-  }
-  if (filter.empty() || filter == "hitl") {
-    g_failures += run_hitl_tests();
-  }
-  if (filter.empty() || filter == "canary") {
-    g_failures += run_canary_tests();
-  }
-  if (filter.empty() || filter == "tx") {
-    g_failures += run_tx_tests();
-  }
-  if (filter.empty() || filter == "ledger") {
-    g_failures += run_ledger_tests();
-  }
-  if (filter.empty() || filter == "budget") {
-    g_failures += run_budget_tests();
-  }
-  if (filter.empty() || filter == "anomaly") {
-    g_failures += run_anomaly_tests();
-  }
-  if (filter.empty() || filter == "shadow") {
-    g_failures += run_shadow_tests();
-  }
-  if (filter.empty() || filter == "license") {
-    g_failures += run_license_tests();
-  }
-  if (filter.empty() || filter == "fuzz") {
-    g_failures += run_diff_fuzz_tests();
+  if (argc > 1 && argv[1] != nullptr) filter = argv[1];
+  for (const auto& s : kSuites) {
+    if (filter.empty() || filter == s.name) {
+      g_failures += s.fn();
+    }
   }
   if (g_failures > 0) {
     std::fprintf(stderr, "test_suite FAILED (%d failures)\n", g_failures);
