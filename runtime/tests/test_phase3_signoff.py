@@ -200,7 +200,7 @@ class TestPhase3Signoff(unittest.TestCase):
             st, html = _http_get(f"{base}/ui")
             self.assertEqual(st, 200)
             self.assertIn("POST PASS", html)
-            self.assertEqual(len(SCENARIOS), 10)
+            self.assertEqual(len(SCENARIOS), 16)
             for sid, _ in SCENARIOS:
                 st, res = _http_post_json(f"{base}/v1/simulate", {"scenario": sid})
                 self.assertEqual(st, 200)

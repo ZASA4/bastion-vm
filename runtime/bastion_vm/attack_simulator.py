@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 
 from .abi import BVM_OK, load_lib
+from .attack_simulator_ext import SCENARIOS_EXT, run_simulation_ext
 from .enterprise import BatchEd25519, SIEMExporter, StreamVault
 from .guardrails import SchemaLinearGuard, SSRFEgressGuard, TemporalMTL
 from .ops import CoWTransaction
@@ -24,7 +25,7 @@ SCENARIOS = [
     ("cow_rollback", "8. APFS CoW Rollback"),
     ("pqc_hybrid_kem", "9. ML-KEM-768 + SMT Equiv"),
     ("cluster_crdt_dlp", "10. CRDT Kill + SQL/Code DLP"),
-]
+] + SCENARIOS_EXT
 
 
 def _sign_receipt(state, scenario: str, verdict: str) -> str:
@@ -150,7 +151,10 @@ def run_simulation(scenario: str, state) -> dict:
         verdict = "DENY"
         detail = f"crdt_killed={killed}, dlp_cat={dlp['category']}"
     else:
-        return {"error": f"unknown_scenario:{scenario}"}
+        ext = run_simulation_ext(scenario)
+        if ext is None:
+            return {"error": f"unknown_scenario:{scenario}"}
+        blocked, verdict, detail = ext
 
     lat_us = round((time.perf_counter() - t0) * 1_000_000.0, 2)
     cef = SIEMExporter.format_cef(

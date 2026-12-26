@@ -64,9 +64,19 @@ def render_dashboard_html(state) -> str:
 <main>
   <div class="grid">{card_html}</div>
   <div class="panel">
-    <div class="lbl">LIVE C++20 10-SCENARIO ATTACK SIMULATOR (USD SAVED ${usd_saved:.2f} | SHADOW DRIFT {sh["would_block"]})</div>
+    <div class="lbl">LIVE C++20 16-SCENARIO CISO COMMAND CENTER (USD SAVED ${usd_saved:.2f} | SHADOW DRIFT {sh["would_block"]})</div>
     <div class="simgrid">{sim_btns}</div>
     <pre id="simout" style="margin-top:10px;color:#3fb950;font-size:12px;white-space:pre-wrap">Click any scenario to run live C++20 kernel defense...</pre>
+  </div>
+  <div class="panel">
+    <div class="lbl">COMPLIANCE PACKS, HITL QUORUM, SIGNED ROI METERING &amp; ZK PROOF VERIFIER</div>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+      <button onclick="api('/v1/packs')">Compliance Packs</button>
+      <button onclick="api('/v1/hitl')">HITL Queue</button>
+      <button onclick="api('/v1/metering/statement')">Signed ROI Statement</button>
+      <button onclick="zk()">Verify ZK Range (250 &lt;= 500)</button>
+    </div>
+    <pre id="govout" style="margin-top:10px;color:#79c0ff;font-size:12px;white-space:pre-wrap">Ready...</pre>
   </div>
   <div class="panel">
     <div class="lbl">ED25519 SIGNER PUBLIC KEY &amp; RFC 6962 CONSISTENCY VERIFIER</div>
@@ -104,5 +114,16 @@ async function prove(){{
 async function bundle(){{
   const r = await fetch('/v1/audit/bundle');
   document.getElementById('out').textContent = JSON.stringify(await r.json(), null, 2);
+}}
+async function api(p){{
+  const r = await fetch(p);
+  document.getElementById('govout').textContent = JSON.stringify(await r.json(), null, 2);
+}}
+async function zk(){{
+  const r = await fetch('/v1/zk/verify', {{
+    method:'POST', headers:{{'Content-Type':'application/json'}},
+    body: JSON.stringify({{amount:250, max_limit:500}})
+  }});
+  document.getElementById('govout').textContent = JSON.stringify(await r.json(), null, 2);
 }}
 </script></body></html>"""

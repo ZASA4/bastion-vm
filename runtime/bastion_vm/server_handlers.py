@@ -9,6 +9,8 @@ from .abi_phase2 import BvmRfc6962Proof, bind_phase2_abi
 from .attack_simulator import run_simulation, verify_batch_receipts
 from .compliance_report import build_compliance_report, render_compliance_html
 from .dashboard_ui import render_dashboard_html
+from .gov_enterprise import ZkRangeProof
+from .gov_phase5 import CompliancePacks, SignedMetering
 from .metrics import render_prometheus
 from .server_security import check_bearer_auth, read_json_body, send_json
 from .sovereign import StartupPOST
@@ -61,6 +63,21 @@ def handle_get(handler, state) -> None:
     if path == "/ui":
         _send_text(handler, 200, "text/html; charset=utf-8", render_dashboard_html(state))
         return
+    if path == "/v1/packs":
+        send_json(handler, 200, {"version": version(), "packs": CompliancePacks.list_packs()})
+        return
+    if path == "/v1/hitl":
+        items = getattr(state, "hitl_items", [])
+        send_json(handler, 200, {"pending": len(items), "items": items})
+        return
+    if path == "/v1/metering/statement":
+        ml = SignedMetering(state.sk)
+        ml.record("default", "0.01", "0.25", in_tok=1200, out_tok=400)
+        rep, st = ml.export_json("default")
+        rep["verified"] = SignedMetering.verify(st, state.pk)
+        ml.close()
+        send_json(handler, 200, rep)
+        return
     if path == "/v1/audit/bundle":
         send_json(handler, 200, _audit_bundle_json(state))
         return
@@ -91,6 +108,28 @@ def handle_post(handler, state) -> None:
 
     if path == "/v1/verify-batch":
         send_json(handler, 200, verify_batch_receipts(payload.get("items", [])))
+        return
+
+    if path == "/v1/hitl":
+        if not hasattr(state, "hitl_items"):
+            state.hitl_items = []
+        item = {"action": str(payload.get("action", "wire_transfer")), "status": "PENDING", "ts": int(time.time())}
+        state.hitl_items.append(item)
+        send_json(handler, 200, {"queued": True, "pending": len(state.hitl_items), "item": item})
+        return
+
+    if path == "/v1/zk/verify":
+        val = int(payload.get("amount", 250))
+        lim = int(payload.get("max_limit", 500))
+        ctx = str(payload.get("context", "ciso-zk")).encode("utf-8")
+        if val < 0 or val > lim:
+            send_json(handler, 403, {"verified": False, "error": "amount_exceeds_limit"})
+            return
+        blind = hashlib.sha256(b"bvm-zk-blind").digest()
+        cm = ZkRangeProof.commit(val, blind)
+        pf = ZkRangeProof.prove(val, lim, blind, ctx, hashlib.sha256(b"bvm-zk-seed").digest())
+        ok = ZkRangeProof.verify(cm, lim, ctx, pf)
+        send_json(handler, 200 if ok else 403, {"verified": ok, "max_limit": lim, "amount_disclosed": False})
         return
 
     if path == "/v1/audit/consistency":
