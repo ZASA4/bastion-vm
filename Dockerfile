@@ -19,6 +19,9 @@ ENV PYTHONPATH=/app/runtime \
     LD_LIBRARY_PATH=/app/build \
     PYTHONUNBUFFERED=1
 USER bastion
+LABEL org.opencontainers.image.title="bastion-vm" \
+      org.opencontainers.image.version="1.0.0" \
+      org.opencontainers.image.description="Sovereign Zero-Dependency AI Execution Appliance"
 EXPOSE 8080 8787
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \
   CMD python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"

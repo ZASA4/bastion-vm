@@ -1,5 +1,6 @@
 """Packaging consistency checks for CMakeLists.txt, Dockerfile, systemd, k8s & pyproject.toml."""
 
+import subprocess
 import tomllib
 import unittest
 from pathlib import Path
@@ -37,6 +38,26 @@ class TestPackaging(unittest.TestCase):
         sec = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
         self.assertIn("v1.0.0", sec)
         self.assertIn("Ed25519", sec)
+
+        # Verify 100% source parity between Makefile LIB_SRCS and CMakeLists.txt
+        mk = (ROOT / "Makefile").read_text(encoding="utf-8")
+        for line in mk.splitlines():
+            s = line.strip().rstrip("\\").strip()
+            if s.startswith("core/") and s.endswith(".cpp") and "/tests/" not in s and "/cli/" not in s and "/bench/" not in s:
+                self.assertIn(s, cmake, f"CMakeLists.txt missing {s}")
+
+        # Verify Helm chart & hardened deployment template
+        chart = (ROOT / "deploy" / "helm" / "bastion-vm" / "Chart.yaml").read_text(encoding="utf-8")
+        self.assertIn("version: 1.0.0", chart)
+        self.assertIn('appVersion: "1.0.0"', chart)
+        dep = (ROOT / "deploy" / "helm" / "bastion-vm" / "templates" / "deployment.yaml").read_text(encoding="utf-8")
+        for opt in ("seccompProfile:", "RuntimeDefault", "readOnlyRootFilesystem:", 'drop: ["ALL"]'):
+            self.assertIn(opt, dep)
+
+        # Verify air-gapped installer syntax
+        sh = ROOT / "deploy" / "airgap-install.sh"
+        self.assertTrue(sh.exists())
+        subprocess.run(["bash", "-n", str(sh)], check=True)
 
 
 if __name__ == "__main__":
