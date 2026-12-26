@@ -53,6 +53,7 @@ int run_prover_tests();
 int run_ifc_tests();
 int run_auth_tests();
 int run_injection_tests();
+int run_multimodal_tests();
 int run_ast_guard_tests();
 int run_i18n_deep_tests();
 int run_mcp_pin_tests();
@@ -128,6 +129,7 @@ static const SuiteEntry kSuites[] = {
   {"ifc", run_ifc_tests},
   {"auth", run_auth_tests},
   {"injection", run_injection_tests},
+  {"multimodal", run_multimodal_tests},
   {"ast_guard", run_ast_guard_tests},
   {"i18n_deep", run_i18n_deep_tests},
   {"mcp_pin", run_mcp_pin_tests},

@@ -34,6 +34,7 @@
 #include "bvm_mcp_pin.h"
 #include "bvm_metering.h"
 #include "bvm_mldsa.h"
+#include "bvm_multimodal.h"
 #include "bvm_net_proxy.h"
 #include "bvm_packs.h"
 #include "bvm_post.h"
