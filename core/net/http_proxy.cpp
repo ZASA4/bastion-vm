@@ -109,9 +109,8 @@ void handle_client_fd(bvm_net_proxy_t* p, int fd) {
         ok = (bvm_post_run(p->signer_sk, &rep) == BVM_OK) ? 1 : 0;
         p->post_ok.store(ok, std::memory_order_release);
       }
-      const std::string rb = ok ? "{\"ready\":true,\"post_ok\":true,\"version\":\"1.0.0\"}"
-                                : "{\"ready\":false,\"post_ok\":false}";
-      bvm_http::send_resp(fd, ok ? 200 : 503, ok ? "OK" : "Service Unavailable", rb,
+      bvm_http::send_resp(fd, ok ? 200 : 503, ok ? "OK" : "Service Unavailable",
+                          ok ? "{\"ready\":true,\"post_ok\":true,\"version\":\"1.0.0\"}" : "{\"ready\":false,\"post_ok\":false}",
                           ok ? "ALLOW" : "DENY", "", "application/json", ka);
       record_latency_ns(p, elapsed_ns(t0));
       if (!ka) break; else continue;
@@ -124,22 +123,17 @@ void handle_client_fd(bvm_net_proxy_t* p, int fd) {
     if (!check_proxy_auth(p, head)) {
       p->blocked_total.fetch_add(1, std::memory_order_relaxed);
       send_signed_resp(p, fd, 401, "Unauthorized", "{\"error\":\"unauthorized\"}", "DENY", head, false);
-      record_latency_ns(p, elapsed_ns(t0));
-      break;
+      record_latency_ns(p, elapsed_ns(t0)); break;
     }
     if (method == "GET" && path == "/v1/realtime") {
-      handle_ws_realtime(p, fd, head);
-      record_latency_ns(p, elapsed_ns(t0));
-      break;
+      handle_ws_realtime(p, fd, head); record_latency_ns(p, elapsed_ns(t0)); break;
     }
     if (method == "POST" && path == "/v1/mcp") {
-      handle_mcp_request(p, fd, body, head, ka);
-      record_latency_ns(p, elapsed_ns(t0));
+      handle_mcp_request(p, fd, body, head, ka); record_latency_ns(p, elapsed_ns(t0));
       if (!ka) break; else continue;
     }
     if (method == "POST" && path == "/v1/verify-batch") {
-      handle_verify_batch(p, fd, body, ka);
-      record_latency_ns(p, elapsed_ns(t0));
+      handle_verify_batch(p, fd, body, ka); record_latency_ns(p, elapsed_ns(t0));
       if (!ka) break; else continue;
     }
     if (method == "POST" && (path == "/v1/verify" || path == "/v1/chat/completions" || path == "/v1/messages")) {
@@ -147,19 +141,13 @@ void handle_client_fd(bvm_net_proxy_t* p, int fd) {
       bvm_wire_parse(body.data(), body.size(), &wp);
       const std::string scan_text = wp.prompt_len > 0 ? std::string(wp.prompt, wp.prompt_len) : body;
       const std::string tenant = wp.tenant_id[0] != '\0' ? wp.tenant_id : "default";
-      bvm_inj_result_t ir{};
-      bvm_injection_scan(scan_text.data(), scan_text.size(), &ir);
-      const bool inj_block = (ir.action == BVM_INJ_BLOCK);
-      const bool ssrf_block = contains_ssrf_url(&p->ssrf, body);
-      const char* ast_err = nullptr;
-      const bool ast_ok = check_ast_body(body, ast_err);
+      bvm_inj_result_t ir{}; bvm_injection_scan(scan_text.data(), scan_text.size(), &ir);
+      const bool inj_block = (ir.action == BVM_INJ_BLOCK), ssrf_block = contains_ssrf_url(&p->ssrf, body);
+      const char* ast_err = nullptr; const bool ast_ok = check_ast_body(body, ast_err);
       bvm_request_ctx_t vctx{wp.tool_count > 0 ? wp.tool_names[0] : "chat", "agent", "/ws", 0.0, 0};
-      bvm_hierarchy_result_t hres{};
-      bvm_hierarchy_eval(&p->hierarchy, &vctx, 256, &hres);
+      bvm_hierarchy_result_t hres{}; bvm_hierarchy_eval(&p->hierarchy, &vctx, 256, &hres);
       bvm_exec_result_t jres{};
-      const bool jit_deny = (p->root_jit != nullptr &&
-          bvm_jit_exec(p->root_jit, &vctx, 256, &jres) == BVM_OK &&
-          jres.verdict == BVM_VERDICT_DENY);
+      const bool jit_deny = p->root_jit && bvm_jit_exec(p->root_jit, &vctx, 256, &jres) == BVM_OK && jres.verdict == BVM_VERDICT_DENY;
       if (inj_block || ssrf_block || !ast_ok || hres.effective_verdict == BVM_VERDICT_DENY || jit_deny) {
         p->blocked_total.fetch_add(1, std::memory_order_relaxed);
         const std::string rbody = inj_block ? "{\"error\":\"injection_blocked\"}"

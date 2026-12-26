@@ -231,28 +231,20 @@ BVM_API int32_t bvm_jit_exec(const bvm_jit_prog_t* jit, const bvm_request_ctx_t*
   if (max_fuel == 0) return BVM_ERR_FUEL_EXHAUSTED;
 #if defined(__aarch64__) || defined(__x86_64__) || defined(_M_X64)
   if (jit->is_native && jit->code != nullptr) {
-    JitEnv env{};
-    env.prog = &jit->prog;
-    env.ctx = ctx;
-    env.eval_pred = &jit_eval_pred;
-    auto fn = reinterpret_cast<JitFn>(jit->code);
-    const uint32_t verdict = fn(&env, max_fuel);
+    JitEnv env{}; env.prog = &jit->prog; env.ctx = ctx; env.eval_pred = &jit_eval_pred;
+    const uint32_t verdict = reinterpret_cast<JitFn>(jit->code)(&env, max_fuel);
     out->verdict = static_cast<uint8_t>(verdict & 0xffu);
-    out->fuel_used = env.fuel_used;
-    out->matched_rule = env.matched_rule;
+    out->fuel_used = env.fuel_used; out->matched_rule = env.matched_rule;
     return env.status == 0 ? BVM_OK : BVM_ERR_FUEL_EXHAUSTED;
   }
 #endif
   (void)&jit_eval_pred;
   return bvm_exec(&jit->prog, ctx, max_fuel, out);
 }
-
 BVM_API int bvm_jit_is_native(const bvm_jit_prog_t* jit) { return jit ? jit->is_native : 0; }
-
 BVM_API void bvm_jit_free(bvm_jit_prog_t* jit) {
   if (!jit) return;
   if (jit->code != nullptr && jit->code_size > 0) ::munmap(jit->code, jit->code_size);
   delete jit;
 }
-
 }  // extern "C"

@@ -1,13 +1,4 @@
-#include "bvm_anomaly.h"
-#include "bvm_arena.h"
-#include "bvm_budget.h"
-#include "bvm_canary.h"
-#include "bvm_dlp.h"
-#include "bvm_hierarchy.h"
-#include "bvm_ifc.h"
-#include "bvm_ssrf.h"
-#include "bvm_temporal.h"
-#include "bvm_vm.h"
+#include "bastion_vm.h"
 
 #include <atomic>
 #include <cstdio>
@@ -36,6 +27,8 @@ int main() {
     "ALLOW when tool == \"read\" and path_under \"/workspace\" and amount <= 100\n";
   bvm_program_t prog{};
   if (bvm_compile(dsl, std::strlen(dsl), &prog) != BVM_OK) return 1;
+  bvm_jit_prog_t* jit = nullptr;
+  if (bvm_jit_compile(&prog, &jit) != BVM_OK) return 1;
 
   bvm_hierarchy_t hier;
   bvm_hierarchy_init(&hier);
@@ -55,9 +48,13 @@ int main() {
   bvm_ifc_label_node(ifc, 1, BVM_CONF_PUBLIC, "prompt");
   bvm_canary_engine_t* canary = bvm_canary_create(key, "zm-canary");
   bvm_budget_engine_t* budget = bvm_budget_create();
-  bvm_budget_policy_t bpol{1000000.0, 10000000u, 1000u, 60u};
+  bvm_budget_policy_t bpol{10000000.0, 100000000u, 1000u, 60u};
   bvm_budget_configure_tenant(budget, "t1", &bpol);
   bvm_anomaly_guard_t* ag = bvm_anomaly_create(0.1, 4.0, 10);
+
+  bvm_decimal_t d_a{}, d_b{}, d_sum{};
+  bvm_dec_parse("0.1", 3, &d_a);
+  bvm_dec_parse("0.2", 3, &d_b);
 
   alignas(16) uint8_t backing[4096]{};
   bvm_arena_t arena{};
@@ -68,11 +65,15 @@ int main() {
   const char* safe_prompt = "Summarize today's team standup notes concisely.";
   const size_t prompt_len = std::strlen(safe_prompt);
 
-  // Warmup once, then prove 0 heap allocations across 20,000 full Phase 3 hot-path evals.
   bvm_hierarchy_result_t hres{};
+  bvm_exec_result_t jres{};
   bvm_dlp_result_t dlp{};
   bvm_anomaly_result_t ares{};
   uint32_t vio = 0;
+
+  // Warmup once, then prove 0 heap allocations across 100,000 full hot-path evals.
+  bvm_jit_exec(jit, &ctx, 256, &jres);
+  bvm_dec_add(&d_a, &d_b, &d_sum);
   bvm_hierarchy_eval(&hier, &ctx, 256, &hres);
   bvm_temporal_step(&temp, "read", 1, &vio);
   bvm_ssrf_check(&ssrf, safe_url, safe_len);
@@ -82,13 +83,16 @@ int main() {
   bvm_budget_check_and_charge(budget, "t1", 1000u, 1u, 0.001, nullptr);
   bvm_anomaly_observe(ag, "t1", BVM_METRIC_TOKEN_BURN, 10.0, &ares);
 
+  constexpr int kIters = 100000;
   g_heap_allocs.store(0, std::memory_order_relaxed);
   g_track_allocs.store(true, std::memory_order_relaxed);
-  for (int i = 0; i < 20000; ++i) {
+  for (int i = 0; i < kIters; ++i) {
     bvm_arena_reset(&arena);
     void* slot = bvm_arena_alloc(&arena, sizeof(bvm_hierarchy_result_t), 16);
     if (slot == nullptr) return 2;
     auto* out = static_cast<bvm_hierarchy_result_t*>(slot);
+    if (bvm_jit_exec(jit, &ctx, 256, &jres) != BVM_OK || jres.verdict != BVM_VERDICT_ALLOW) return 10;
+    if (bvm_dec_add(&d_a, &d_b, &d_sum) != BVM_OK) return 11;
     if (bvm_hierarchy_eval(&hier, &ctx, 256, out) != BVM_OK ||
         out->effective_verdict != BVM_VERDICT_ALLOW) return 3;
     if (bvm_temporal_step(&temp, "read", static_cast<uint64_t>(i + 2), &vio) != BVM_OK) return 4;
@@ -106,12 +110,13 @@ int main() {
   bvm_budget_destroy(budget);
   bvm_canary_destroy(canary);
   bvm_ifc_destroy(ifc);
+  bvm_jit_free(jit);
 
   if (allocs != 0) {
     std::fprintf(stderr, "FAIL: hot_eval_heap_allocs=%llu (expected 0)\n",
                  static_cast<unsigned long long>(allocs));
     return 1;
   }
-  std::printf("test_zero_malloc PASS (hot_eval_heap_allocs=0, iters=20000)\n");
+  std::printf("test_zero_malloc PASS (hot_eval_heap_allocs=0, iters=%d)\n", kIters);
   return 0;
 }

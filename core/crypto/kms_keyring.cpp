@@ -212,12 +212,8 @@ BVM_API int32_t bvm_kms_active_kid(const bvm_kms_t* kms, char out_kid[BVM_KMS_KI
   return BVM_OK;
 }
 
-BVM_API int32_t bvm_kms_derive_key(const bvm_kms_t* kms,
-                                   const uint8_t* info, size_t info_len,
-                                   uint8_t out_key[32]) {
-  if (kms == nullptr || out_key == nullptr || (info_len > 0 && info == nullptr)) {
-    return BVM_ERR_INVALID_ARG;
-  }
+BVM_API int32_t bvm_kms_derive_key(const bvm_kms_t* kms, const uint8_t* info, size_t info_len, uint8_t out_key[32]) {
+  if (!kms || !out_key || (info_len > 0 && !info)) return BVM_ERR_INVALID_ARG;
   std::lock_guard<std::mutex> lk(kms->mu);
   if (kms->sealed) return BVM_ERR_SEALED;
   uint8_t prk[32]{};
@@ -226,12 +222,8 @@ BVM_API int32_t bvm_kms_derive_key(const bvm_kms_t* kms,
   bvm_secure_zero(prk, sizeof(prk));
   return st;
 }
-
-BVM_API int32_t bvm_kms_sign(const bvm_kms_t* kms, const uint8_t* msg, size_t msg_len,
-                             char out_kid[BVM_KMS_KID_LEN], uint8_t out_sig[64]) {
-  if (kms == nullptr || out_kid == nullptr || out_sig == nullptr || (msg_len > 0 && msg == nullptr)) {
-    return BVM_ERR_INVALID_ARG;
-  }
+BVM_API int32_t bvm_kms_sign(const bvm_kms_t* kms, const uint8_t* msg, size_t msg_len, char out_kid[BVM_KMS_KID_LEN], uint8_t out_sig[64]) {
+  if (!kms || !out_kid || !out_sig || (msg_len > 0 && !msg)) return BVM_ERR_INVALID_ARG;
   std::lock_guard<std::mutex> lk(kms->mu);
   if (kms->sealed) return BVM_ERR_SEALED;
   if (kms->krl.count(kms->active_kid) > 0) return BVM_ERR_REVOKED;
@@ -241,13 +233,8 @@ BVM_API int32_t bvm_kms_sign(const bvm_kms_t* kms, const uint8_t* msg, size_t ms
   std::memcpy(out_kid, kms->active_kid.data(), kms->active_kid.size());
   return bvm_ed25519_sign(msg, msg_len, it->second.sk, out_sig);
 }
-
-BVM_API int32_t bvm_kms_verify(const bvm_kms_t* kms, const char* kid,
-                               const uint8_t* msg, size_t msg_len,
-                               const uint8_t sig[64]) {
-  if (kms == nullptr || kid == nullptr || sig == nullptr || (msg_len > 0 && msg == nullptr)) {
-    return BVM_ERR_INVALID_ARG;
-  }
+BVM_API int32_t bvm_kms_verify(const bvm_kms_t* kms, const char* kid, const uint8_t* msg, size_t msg_len, const uint8_t sig[64]) {
+  if (!kms || !kid || !sig || (msg_len > 0 && !msg)) return BVM_ERR_INVALID_ARG;
   std::lock_guard<std::mutex> lk(kms->mu);
   if (kms->sealed) return BVM_ERR_SEALED;
   if (kms->krl.count(kid) > 0) return BVM_ERR_REVOKED;
@@ -255,5 +242,4 @@ BVM_API int32_t bvm_kms_verify(const bvm_kms_t* kms, const char* kid,
   if (it == kms->keys.end()) return BVM_ERR_NOT_FOUND;
   return bvm_ed25519_verify(msg, msg_len, it->second.pk, sig);
 }
-
 }  // extern "C"

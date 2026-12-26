@@ -88,6 +88,7 @@ LIB_SRCS := core/src/bvm_core.cpp \
   core/net/event_loop.cpp \
   core/net/http_proxy.cpp \
   core/net/ws_proxy_handler.cpp \
+  core/net/proxy_apex_api.cpp \
   core/net/sse_stream_proxy.cpp \
   core/net/reactor_pool.cpp \
   core/net/pq_noise_tunnel.cpp \

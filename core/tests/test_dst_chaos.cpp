@@ -228,16 +228,11 @@ int run_dst_chaos_tests() {
   int fails = 0;
   bvm_dst_report_t rep{};
   chk_dst(bvm_dst_run_worlds(0xB457104D57ULL, 2000u, &rep) == BVM_OK, "2000/2000 chaos worlds passed", fails);
-  chk_dst(rep.worlds_passed == 2000u, "all 2000 worlds", fails);
-  chk_dst(rep.election_safety_violations == 0u, "election safety", fails);
-  chk_dst(rep.log_matching_violations == 0u, "log matching", fails);
-  chk_dst(rep.crdt_convergence_violations == 0u, "crdt convergence", fails);
-  chk_dst(rep.split_brain_violations == 0u, "zero split brain", fails);
+  chk_dst(rep.worlds_passed == 2000u && rep.election_safety_violations == 0u &&
+          rep.log_matching_violations == 0u && rep.crdt_convergence_violations == 0u &&
+          rep.split_brain_violations == 0u, "all 2000 worlds and invariants", fails);
   chk_dst(rep.packets_dropped > 0u && rep.packets_reordered > 0u && rep.packets_duplicated > 0u, "faults actually injected", fails);
-
-  // Also run 20 live Ed25519-signed Raft chaos trials with rogue RPC & drop injection
-  constexpr uint8_t N = 3;
-  uint8_t pks[N][32]{}, sks[N][64]{};
+  constexpr uint8_t N = 3; uint8_t pks[N][32]{}, sks[N][64]{};
   for (uint8_t i = 0; i < N; ++i) { uint8_t sd[32]{}; sd[0] = uint8_t(0x70 + i); bvm_ed25519_keypair(sd, pks[i], sks[i]); }
   for (int trial = 0; trial < 20; ++trial) {
     bvm_raft_node_t* ns[N]{};
@@ -245,15 +240,13 @@ int run_dst_chaos_tests() {
     bvm_raft_rpc_t rpcs[8]{}; size_t cnt = 0;
     bvm_raft_start_election(ns[trial % N], rpcs, 8, &cnt);
     for (size_t i = 0; i < cnt; ++i) {
-      bvm_raft_rpc_t rp{}; int hr = 0;
-      bvm_raft_handle_rpc(ns[rpcs[i].to_id], &rpcs[i], &rp, &hr);
+      bvm_raft_rpc_t rp{}; int hr = 0; bvm_raft_handle_rpc(ns[rpcs[i].to_id], &rpcs[i], &rp, &hr);
       if (hr) { bvm_raft_rpc_t r2{}; int h2 = 0; bvm_raft_handle_rpc(ns[rp.to_id], &rp, &r2, &h2); }
     }
     int leaders = 0;
     for (uint8_t i = 0; i < N; ++i) if (bvm_raft_role(ns[i]) == BVM_RAFT_ROLE_LEADER) ++leaders;
     chk_dst(leaders == 1, "signed raft single leader", fails);
-    bvm_raft_rpc_t bad = rpcs[0]; bad.term = 777;
-    bvm_raft_rpc_t dummy{}; int hd = 0;
+    bvm_raft_rpc_t bad = rpcs[0]; bad.term = 777; bvm_raft_rpc_t dummy{}; int hd = 0;
     chk_dst(bvm_raft_handle_rpc(ns[(trial + 1) % N], &bad, &dummy, &hd) == BVM_ERR_AUTH_FAIL, "signed raft rejects rogue", fails);
     for (uint8_t i = 0; i < N; ++i) bvm_raft_destroy(ns[i]);
   }

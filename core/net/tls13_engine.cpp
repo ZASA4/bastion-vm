@@ -25,30 +25,22 @@ bool valid_suite(uint16_t s) {
 
 void append_cv(std::vector<uint8_t>& msg, const uint8_t ed_pk[32], const uint8_t ed_sk[64],
                const uint8_t* label, size_t l_len, const std::vector<uint8_t>& tr) {
-  uint8_t th[32]{}, sign_in[96]{}, sig[64]{};
-  bvm_sha256(tr.data(), tr.size(), th);
+  uint8_t th[32]{}, sign_in[96]{}, sig[64]{}; bvm_sha256(tr.data(), tr.size(), th);
   const size_t cp = l_len < 64 ? l_len : 64;
-  std::memcpy(sign_in, label, cp);
-  std::memcpy(sign_in + cp, th, 32);
+  std::memcpy(sign_in, label, cp); std::memcpy(sign_in + cp, th, 32);
   bvm_ed25519_sign(sign_in, cp + 32, ed_sk, sig);
-  msg.insert(msg.end(), ed_pk, ed_pk + 32);
-  msg.insert(msg.end(), sig, sig + 64);
+  msg.insert(msg.end(), ed_pk, ed_pk + 32); msg.insert(msg.end(), sig, sig + 64);
 }
-
 bool verify_cv(const std::vector<uint8_t>& msg, size_t off, const uint8_t* label, size_t l_len,
                const std::vector<uint8_t>& tr, const bvm_tls13_cfg_t& cfg, uint8_t out_pk[32]) {
   if (off + 96u > msg.size()) return false;
-  const uint8_t* pk = msg.data() + off;
-  const uint8_t* sig = msg.data() + off + 32;
+  const uint8_t* pk = msg.data() + off; const uint8_t* sig = msg.data() + off + 32;
   if (cfg.pin_peer_pk && !bvm_ct_equal(pk, cfg.expected_peer_pk, 32)) return false;
-  uint8_t th[32]{}, sign_in[96]{};
-  bvm_sha256(tr.data(), tr.size(), th);
+  uint8_t th[32]{}, sign_in[96]{}; bvm_sha256(tr.data(), tr.size(), th);
   const size_t cp = l_len < 64 ? l_len : 64;
-  std::memcpy(sign_in, label, cp);
-  std::memcpy(sign_in + cp, th, 32);
+  std::memcpy(sign_in, label, cp); std::memcpy(sign_in + cp, th, 32);
   if (bvm_ed25519_verify(sign_in, cp + 32, pk, sig) != BVM_OK) return false;
-  std::memcpy(out_pk, pk, 32);
-  return true;
+  std::memcpy(out_pk, pk, 32); return true;
 }
 
 }  // namespace
@@ -221,23 +213,19 @@ BVM_API int32_t bvm_tls13_open_record(bvm_tls13_conn_t* conn, const uint8_t* fra
 
 BVM_API int32_t bvm_tls13_write(bvm_tls13_conn_t* conn, int fd, const uint8_t* data, size_t len) {
   if (!conn || !conn->established || fd < 0) return BVM_ERR_INVALID_ARG;
-  std::vector<uint8_t> frame(5u + len + 17u);
-  size_t flen = 0;
+  std::vector<uint8_t> frame(5u + len + 17u); size_t flen = 0;
   const int32_t rc = bvm_tls13_seal_record(conn, BVM_TLS13_RT_APP_DATA, conn->tx.seq, data, len, frame.data(), frame.size(), &flen);
   if (rc != BVM_OK) return rc;
   ++conn->tx.seq;
   return send_all(fd, frame.data(), flen) ? BVM_OK : BVM_ERR_INTERNAL;
 }
-
 BVM_API int32_t bvm_tls13_read(bvm_tls13_conn_t* conn, int fd, uint8_t* out, size_t cap, size_t* out_len) {
   if (!conn || !conn->established || fd < 0 || !out_len) return BVM_ERR_INVALID_ARG;
   for (;;) {
-    uint8_t hdr[5]{};
-    if (!recv_all(fd, hdr, 5)) return BVM_ERR_INTERNAL;
+    uint8_t hdr[5]{}; if (!recv_all(fd, hdr, 5)) return BVM_ERR_INTERNAL;
     const uint16_t blen = read_u16_be(hdr + 3);
     if (blen < 17u || blen > BVM_TLS13_MAX_RECORD_PLAIN + 17u) return BVM_ERR_AUTH_FAIL;
-    std::vector<uint8_t> frame(5u + blen);
-    std::memcpy(frame.data(), hdr, 5);
+    std::vector<uint8_t> frame(5u + blen); std::memcpy(frame.data(), hdr, 5);
     if (!recv_all(fd, frame.data() + 5, blen)) return BVM_ERR_INTERNAL;
     uint8_t rtype = 0;
     const int32_t rc = bvm_tls13_open_record(conn, frame.data(), frame.size(), &rtype, out, cap, out_len);
@@ -246,7 +234,6 @@ BVM_API int32_t bvm_tls13_read(bvm_tls13_conn_t* conn, int fd, uint8_t* out, siz
     return BVM_OK;
   }
 }
-
 BVM_API int32_t bvm_tls13_key_update(bvm_tls13_conn_t* conn, int fd) {
   if (!conn || !conn->established || fd < 0) return BVM_ERR_INVALID_ARG;
   uint8_t ku = 1, frame[23]{}; size_t flen = 0;
@@ -257,9 +244,7 @@ BVM_API int32_t bvm_tls13_key_update(bvm_tls13_conn_t* conn, int fd) {
   step_traffic_secret(conn->tx);
   return BVM_OK;
 }
-
 BVM_API uint16_t bvm_tls13_active_suite(const bvm_tls13_conn_t* c) { return c ? c->suite : 0u; }
 BVM_API uint64_t bvm_tls13_tx_seq(const bvm_tls13_conn_t* c) { return c ? c->tx.seq : 0u; }
 BVM_API uint64_t bvm_tls13_rx_seq(const bvm_tls13_conn_t* c) { return c ? c->rx.seq : 0u; }
-
 }  // extern "C"
